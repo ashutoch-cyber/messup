@@ -70,6 +70,15 @@ csp = policy(hashes + ahashes)   # the server header must allow both pages' scri
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, 'index.html')
 open(out, 'w', encoding='utf-8').write(t)
 open(os.path.join(os.path.dirname(os.path.abspath(out)), 'admin.html'), 'w', encoding='utf-8').write(ta)
+# service worker: stamp a build id so every published change shows up as an update on phones
+outdir = os.path.dirname(os.path.abspath(out))
+build_id = hashlib.sha256((t + ta).encode('utf-8')).hexdigest()[:10]
+open(os.path.join(outdir, 'sw.js'), 'w', encoding='utf-8').write(read('sw.js').replace('__BUILD__', build_id))
+# static files the site needs next to the pages
+import shutil
+for f in ('manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'):
+    if os.path.exists(f) and os.path.abspath(f) != os.path.abspath(os.path.join(outdir, f)):
+        shutil.copyfile(f, os.path.join(outdir, f))
 # same policy (plus anti-framing, which a <meta> tag can't do) for hosts that support a _headers file
 open(os.path.join(os.path.dirname(os.path.abspath(out)), '_headers'), 'w', encoding='utf-8').write(
     "/*\n"
@@ -86,4 +95,4 @@ open(os.path.join(os.path.dirname(os.path.abspath(out)), '_headers'), 'w', encod
     "/sw.js\n"
     "  Cache-Control: no-cache\n"
 )
-print('built', out, '+ admin.html | inline scripts hashed:', len(hashes), '+', len(ahashes), '| SRI:', 'yes' if sri else 'MISSING')
+print('built', out, '+ admin.html + sw.js (build', build_id + ') | inline scripts hashed:', len(hashes), '+', len(ahashes), '| SRI:', 'yes' if sri else 'MISSING')

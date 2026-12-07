@@ -1,11 +1,13 @@
 // MessUp offline cache. Only the app's own files and Google Fonts are cached.
 // Never cached: anything with a login token, API calls (Supabase, weather, menu feed), errors or redirects.
-const CACHE = 'messup-v10';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'messup-__BUILD__';   // build.py stamps a new value on every change, so phones see an update
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // a new version waits until the user taps "Update now" (the app shows that popup); the very first install starts at once
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
 });
+self.addEventListener('message', e => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });

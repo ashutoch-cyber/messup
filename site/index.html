@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IwActkSKWlXK04opL9GVI2D4Qe1LtjoV37N1KXChH6Y=' 'sha256-HTL+N8Yuw4ME028vG/v8bk/blHs6Oo4ywhYFThV0CDs=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://ztufkilnbzumefngtgxp.supabase.co; manifest-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IwActkSKWlXK04opL9GVI2D4Qe1LtjoV37N1KXChH6Y=' 'sha256-1BvcS18fQPt5bthlYcsMsS8XqhEJd0i2igMHR56MSOw=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://ztufkilnbzumefngtgxp.supabase.co; manifest-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MessUp · ITER Mess Menu</title>
@@ -17,6 +17,7 @@
 if(/^https?:$/.test(location.protocol)){var _m=document.createElement('link');_m.rel='manifest';_m.href='manifest.webmanifest';document.head.appendChild(_m);}
 try{var _t=JSON.parse(localStorage.getItem('messup_theme')||'"pop"');document.documentElement.setAttribute('data-theme',/^(dark|light|pop|canteen)$/.test(_t)?_t:'pop');}catch(e){document.documentElement.setAttribute('data-theme','pop');}</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Shrikhand&display=swap" rel="stylesheet">
@@ -540,6 +541,41 @@ html,body{overscroll-behavior-y:contain}
 :root[data-theme="canteen"] .cbtn.wa{background:#25d366}
 
 /* ================= RATINGS ================= */
+
+/* ---- install / update popup (follows the chosen theme) ---- */
+.pwa{position:fixed;z-index:9000;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));width:min(440px,calc(100vw - 24px));transform:translate(-50%,140%);opacity:0;
+  transition:transform .6s var(--spring),opacity .35s ease;pointer-events:none}
+.pwa.on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.pwa .pw-card{position:relative;display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;padding:16px;border-radius:24px;background:var(--card2,var(--card));color:var(--ink);
+  border:1px solid var(--line);box-shadow:0 24px 60px -18px rgba(0,0,0,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);overflow:hidden}
+.pwa .pw-card::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 18%,transparent),transparent 60%);pointer-events:none}
+.pwa .pw-ic{position:relative;width:64px;height:64px;border-radius:18px;display:grid;place-items:center;font-size:30px;background:linear-gradient(135deg,var(--accent),var(--accent2));animation:pwBob 2.6s ease-in-out infinite}
+.pwa .pw-ic img{width:52px;height:52px;border-radius:14px}
+.pwa .pw-t{position:relative;font-family:var(--font-d);font-weight:800;font-size:18px;line-height:1.2;padding-right:30px}
+.pwa .pw-s{position:relative;font-size:13px;font-weight:600;color:var(--ink2);margin-top:4px;line-height:1.4}
+.pwa .pw-steps{grid-column:1/-1;position:relative;display:grid;gap:8px;font-size:13.5px;font-weight:700}
+.pwa .pw-steps div{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.pwa .pw-steps b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px;flex:none}
+.pwa .pw-btns{grid-column:1/-1;position:relative;display:flex;gap:10px}
+.pwa .pw-btns button{flex:1;padding:13px 14px;border-radius:16px;font-weight:800;font-size:14.5px;color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent);transition:transform .3s var(--spring)}
+.pwa .pw-btns button.go{flex:1.6;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a1208}
+.pwa .pw-btns button:active{transform:scale(.95)}
+.pwa .pw-x{position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--ink2);background:color-mix(in srgb,var(--ink) 8%,transparent);z-index:2}
+.pwa .pw-spark{position:absolute;right:-20px;top:-20px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--accent2) 40%,transparent),transparent 70%);animation:pwPulse 3s ease-in-out infinite}
+@keyframes pwBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-4deg)}}
+@keyframes pwPulse{0%,100%{transform:scale(.8);opacity:.6}50%{transform:scale(1.15);opacity:1}}
+:root[data-theme="pop"] .pwa .pw-card{border:3px solid #111;box-shadow:6px 6px 0 #111;backdrop-filter:none;-webkit-backdrop-filter:none;background:#fff}
+:root[data-theme="pop"] .pwa .pw-card::before{display:none}
+:root[data-theme="pop"] .pwa .pw-ic{background:#ffd23f;border:3px solid #111;box-shadow:3px 3px 0 #111}
+:root[data-theme="pop"] .pwa .pw-btns button{border:2.5px solid #111;box-shadow:3px 3px 0 #111;background:#fff}
+:root[data-theme="pop"] .pwa .pw-btns button.go{background:#ffd23f;color:#111}
+:root[data-theme="pop"] .pwa .pw-btns button:active{transform:translate(3px,3px);box-shadow:none}
+:root[data-theme="pop"] .pwa .pw-steps div{border:2px solid #111;background:#fff6d6}
+:root[data-theme="pop"] .pwa .pw-x{border:2px solid #111;background:#fff}
+:root[data-theme="canteen"] .pwa .pw-card{border:1.5px dashed var(--line);background:#fffaf0;backdrop-filter:none}
+:root[data-theme="canteen"] .pwa .pw-t{font-weight:400}
+:root[data-theme="canteen"] .pwa .pw-btns button.go{background:#d63031;color:#fff}
+@media (prefers-reduced-motion:reduce){.pwa,.pwa *{animation:none!important;transition:none!important}}
 .notice{position:relative;display:flex;gap:12px;align-items:flex-start;margin:0 0 14px;padding:14px 44px 14px 14px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,transparent),var(--card));border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:noticeIn .7s var(--spring) both}
 .notice[hidden],.demo-note[hidden]{display:none}
 .notice .ne{font-size:26px;line-height:1;animation:noticeWig 2.4s ease-in-out 1s 2}
@@ -3436,8 +3472,60 @@ setInterval(function(){renderClassStrip();if(state.view==='classes'&&!$('asheet'
 setTimeout(function(){$('splash').classList.add('gone');},1100);
 maybeAsk(1900);
 
+
+/* ================= INSTALL & UPDATE POPUPS =================
+   Install: Android/desktop Chrome & Edge get a one-tap "Install"; iPhone/iPad get the two Safari steps.
+   Update: when a new version is published, a popup offers to reload into it. Both follow the chosen theme. */
+var PWA={deferred:null,reg:null,updating:false,shown:null};
+function pwaStandalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;}
+function pwaIOS(){var u=navigator.userAgent;return /iphone|ipad|ipod/i.test(u)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);}
+function pwaInApp(){return /FBAN|FBAV|Instagram|Line\/|Snapchat|; wv\)/i.test(navigator.userAgent);}   /* in-app browsers can't install */
+function pwaClose(){var el=$('pwa');if(!el)return;el.classList.remove('on');PWA.shown=null;setTimeout(function(){if(!el.classList.contains('on'))el.innerHTML='';},500);}
+function pwaShow(kind){
+  if(PWA.shown==='update'&&kind!=='update')return;          /* an update notice wins */
+  var el=$('pwa');if(!el){el=document.createElement('div');el.id='pwa';el.className='pwa';el.setAttribute('role','dialog');el.setAttribute('aria-live','polite');document.body.appendChild(el);}
+  var icon='<span class="pw-ic"><img src="icon-192.png" alt=""></span>',h='';
+  if(kind==='install')h=icon+'<div><div class="pw-t">Add MessUp to your home screen</div><div class="pw-s">Opens like an app, full screen. Today’s menu is one tap away, even offline.</div></div>'
+      +'<div class="pw-btns"><button data-pw="later">Not now</button><button class="go" data-pw="install">📲 Install</button></div>';
+  if(kind==='ios')h=icon+'<div><div class="pw-t">Add MessUp to your home screen</div><div class="pw-s">Takes 5 seconds in Safari:</div></div>'
+      +'<div class="pw-steps"><div><b>1</b>Tap <span style="font-size:17px">⬆️</span> Share in the bottom bar</div><div><b>2</b>Choose “Add to Home Screen”, then “Add”</div></div>'
+      +'<div class="pw-btns"><button class="go" data-pw="later">Got it</button></div>';
+  if(kind==='update')h='<span class="pw-ic" style="font-size:30px">✨</span><div><div class="pw-t">New version of MessUp</div><div class="pw-s">Fresh features and fixes are ready. Updating takes a second.</div></div>'
+      +'<div class="pw-btns"><button data-pw="later">Later</button><button class="go" data-pw="update">Update now</button></div>';
+  el.innerHTML='<div class="pw-card"><span class="pw-spark"></span><button class="pw-x" data-pw="later" aria-label="Close">✕</button>'+h+'</div>';
+  PWA.shown=kind;requestAnimationFrame(function(){requestAnimationFrame(function(){el.classList.add('on');});});
+  try{haptic();sfx.pop();}catch(e){}
+}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-pw]');if(!b)return;var a=b.dataset.pw;
+  if(a==='later'){if(PWA.shown!=='update')store.set('pwaSnooze',Date.now());pwaClose();}
+  if(a==='install'&&PWA.deferred){var d=PWA.deferred;PWA.deferred=null;pwaClose();d.prompt();
+    (d.userChoice||Promise.resolve({})).then(function(c){if(c&&c.outcome==='accepted')toast('MessUp is on your home screen 🎉');else store.set('pwaSnooze',Date.now());});}
+  if(a==='update'){PWA.updating=true;b.textContent='Updating…';var w=PWA.reg&&PWA.reg.waiting;
+    var go=function(){if(w)w.postMessage('SKIP_WAITING');else location.reload();};
+    if(typeof pushProfile==='function'&&store.get('syncDirty',false))pushProfile().then(go,go);else go();}
+});
+function pwaMaybeInstall(){
+  if(pwaStandalone()||pwaInApp()||PWA.shown)return;
+  if(Date.now()-(store.get('pwaSnooze',0)||0)<3*864e5)return;      /* "Not now" waits 3 days */
+  if(PWA.deferred)pwaShow('install');
+  else if(pwaIOS()&&/safari/i.test(navigator.userAgent)&&!/crios|fxios|edgios/i.test(navigator.userAgent))pwaShow('ios');
+}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();PWA.deferred=e;setTimeout(pwaMaybeInstall,3500);});
+window.addEventListener('appinstalled',function(){PWA.deferred=null;pwaClose();});
+setTimeout(pwaMaybeInstall,4500);
+
 if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
-  fetch('sw.js',{method:'HEAD'}).then(function(r){if(r.ok)navigator.serviceWorker.register('sw.js');}).catch(function(){});
+  fetch('sw.js',{method:'HEAD',cache:'no-store'}).then(function(r){if(!r.ok)return;
+    navigator.serviceWorker.register('sw.js').then(function(reg){PWA.reg=reg;
+      var had=!!navigator.serviceWorker.controller;
+      var watch=function(w){w.addEventListener('statechange',function(){if(w.state==='installed'&&had)pwaShow('update');});};
+      if(reg.waiting&&had)pwaShow('update');
+      reg.addEventListener('updatefound',function(){if(reg.installing)watch(reg.installing);});
+      /* look for a new version whenever the app comes back to the screen, and every 30 minutes */
+      document.addEventListener('visibilitychange',function(){if(!document.hidden)reg.update().catch(function(){});});
+      setInterval(function(){reg.update().catch(function(){});},30*60e3);
+    }).catch(function(){});}).catch(function(){});
+  navigator.serviceWorker.addEventListener('controllerchange',function(){if(PWA.updating){PWA.updating=false;location.reload();}});
 }
 })();
 </script>
