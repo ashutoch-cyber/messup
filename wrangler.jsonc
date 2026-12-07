@@ -1,0 +1,8 @@
+{
+  // Cloudflare Workers: serve the built website in ./site as static files (security headers from ./site/_headers)
+  "name": "messup",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./site"
+  }
+}
