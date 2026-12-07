@@ -33,7 +33,8 @@ def page(name):
 
 # hosts the app talks to: Supabase project (+ optional AI scan function) from stores-data.json
 backend = stores.get('backend', {}) or {}
-connect = ["'self'", 'https://api.open-meteo.com', 'https://myiter.in', 'https://cdn.jsdelivr.net']
+connect = ["'self'", 'https://api.open-meteo.com', 'https://cdn.jsdelivr.net',
+           'https://fonts.googleapis.com', 'https://fonts.gstatic.com']   # fonts: the offline cache (sw.js) fetches them
 for key in ('supabaseUrl', 'scanUrl'):
     u = str(backend.get(key) or '')
     if u.startswith('https://'):

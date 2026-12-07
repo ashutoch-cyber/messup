@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ztpbPcMfob9AW09UrodNr2R99b30e6PYYvRGV9WC6l4=' 'sha256-hxzn7pghvwyziVgYpfP0QbsMFTkYMz7IFEQND7Fr51A=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://myiter.in https://cdn.jsdelivr.net https://ztufkilnbzumefngtgxp.supabase.co; manifest-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ztpbPcMfob9AW09UrodNr2R99b30e6PYYvRGV9WC6l4=' 'sha256-b38d6+lSsFLzv1jhbJXOAn2B9dxiVeS/qqCuoKD+i2I=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://ztufkilnbzumefngtgxp.supabase.co; manifest-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MessUp · ITER Mess Menu</title>
@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="MessUp">
 <meta name="description" content="Today's ITER hostel mess menu: breakfast, lunch, snacks and dinner for the boys and girls hostels, with live timings.">
 <meta name="theme-color" content="#0d0b17">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>/* the install manifest only works when served over http(s); skip it when opened as a file */
@@ -1579,7 +1580,8 @@ window.addEventListener('resize',moveGlider);
 function tryLive(){
   var cached=store.get('live',null);
   if(cached&&cached.menu){applyLive(cached.menu);}
-  if(!window.fetch||location.protocol==='file:')return Promise.resolve(false);
+  /* myiter.in only answers pages on its own site (CORS). Elsewhere the menu comes from the admin panel, so don't ask. */
+  if(!window.fetch||location.protocol==='file:'||!/(^|\.)myiter\.in$/.test(location.hostname))return Promise.resolve(false);
   var ctl=window.AbortController?new AbortController():null; var to=setTimeout(function(){ctl&&ctl.abort();},6000);
   return fetch(LIVE_URL+'?date='+dateKey(new Date()),{signal:ctl&&ctl.signal,headers:{accept:'application/json'}})
     .then(function(r){if(!r.ok)throw 0;return r.json();})
@@ -3044,6 +3046,8 @@ function authAct(a,el){
     p.then(function(){toast('New code sent 📬');startResend();}).catch(function(e){toast(friendly(e));});break;
   }
 }
+/* confirmed by tapping the email link in another tab? this tab notices the new sign-in and opens the app */
+window.addEventListener('storage',function(e){if(e.key==='messup_session'&&e.newValue&&!signedIn()&&AU.live){try{var s=JSON.parse(e.newValue);if(s&&s.access_token)location.reload();}catch(_){}}});
 /* staff door: 5 quick taps on the MessUp logo of the sign-in screen open the admin sign-in (nothing visible to students) */
 (function(){var n=0,t0=0;document.addEventListener('click',function(e){if(!e.target.closest('#auth .au-logo'))return;var now=Date.now();if(now-t0>2500)n=0;t0=now;n++;if(n>=5){n=0;haptic([10,30,10]);openAdmin();}});})();
 /* form submits */
