@@ -133,7 +133,7 @@ language plpgsql security definer set search_path = '' as $$
 declare raw text := upper(translate(encode(extensions.gen_random_bytes(9), 'base64'), '+/=0O1IL', 'XYZ9P2JK'));
         code text := substr(raw, 1, 4) || '-' || substr(raw, 5, 4) || '-' || substr(raw, 9, 4);
 begin
-  delete from messup_private.setup_codes;
+  delete from messup_private.setup_codes where true;   -- Supabase API refuses DELETE without WHERE
   insert into messup_private.setup_codes (code_hash, expires_at) values (extensions.crypt(code, extensions.gen_salt('bf', 8)), now() + interval '48 hours');
   return code;
 end $$;
@@ -155,7 +155,7 @@ begin
   if not found then return 'no-code'; end if;
   if r.attempts >= 10 then return 'locked'; end if;
   if extensions.crypt(upper(trim(coalesce(p_code, ''))), r.code_hash) <> r.code_hash then
-    update messup_private.setup_codes set attempts = attempts + 1;
+    update messup_private.setup_codes set attempts = attempts + 1 where true;
     return 'bad-code';
   end if;
   if v_user !~ '^[a-z0-9][a-z0-9._-]{2,29}$' then return 'bad-login'; end if;
@@ -163,7 +163,7 @@ begin
   if exists (select 1 from auth.users where lower(email) = messup_private.username_email(v_user)) then return 'taken'; end if;
   v_id := messup_private.make_login(messup_private.username_email(v_user), p_password, left(coalesce(p_name, v_user), 60));
   insert into public.admins (user_id, email, username, name) values (v_id, messup_private.username_email(v_user), v_user, left(coalesce(p_name, v_user), 60));
-  delete from messup_private.setup_codes;
+  delete from messup_private.setup_codes where true;   -- Supabase API refuses DELETE without WHERE
   insert into public.admin_audit (user_id, email, action, target) values (v_id, messup_private.username_email(v_user), 'FIRST ADMIN set up', v_user);
   return 'ok';
 end $$;
