@@ -470,6 +470,7 @@ var API=LIVE?{
   setupNeeded:function(){return http('/rest/v1/rpc/admin_setup_needed',{method:'POST',body:{},anon:true});},
   claimFirst:function(code,user,pw,name){return http('/rest/v1/rpc/claim_first_admin',{method:'POST',body:{p_code:code,p_username:user,p_password:pw,p_name:name||null},anon:true});},
   changePassword:function(pw){return http('/auth/v1/user',{method:'PUT',body:{password:pw}});},
+  markStaffDevice:function(d){return http('/rest/v1/rpc/mark_staff_device',{method:'POST',body:{p_device:d}});},
   getMyTheme:function(){return http('/rest/v1/profiles?select=admin_theme&user_id=eq.'+encodeURIComponent(S.session.user.id)).then(function(r){return r&&r[0]&&r[0].admin_theme;});},
   saveMyTheme:function(th){return http('/rest/v1/profiles?on_conflict=user_id',{method:'POST',prefer:'resolution=merge-duplicates,return=minimal',body:[{user_id:S.session.user.id,admin_theme:th}]});},
   removeAdmin:function(id){return http('/rest/v1/rpc/remove_admin',{method:'POST',body:{p_user:id}});}
@@ -509,7 +510,7 @@ function DemoAPI(){
     listAdmins:function(){return D([{user_id:'demo',email:S.email,username:null,name:null,added_at:new Date().toISOString()}]);},
     addAdmin:function(){return D('demo');},removeAdmin:function(){return D('last-admin');},
     setupNeeded:function(){return D(false);},claimFirst:function(){return D('demo');},changePassword:function(){return D();},
-    getMyTheme:function(){return D(null);},saveMyTheme:function(){return D();}
+    getMyTheme:function(){return D(null);},markStaffDevice:function(){return D();},saveMyTheme:function(){return D();}
   };
 }
 /* sample analytics for demo mode: clearly marked, deterministic shape */
@@ -591,7 +592,10 @@ $('loginForm').addEventListener('submit',function(e){e.preventDefault();var em=$
       else er.textContent=err.status===400?'Email or password is wrong.':'Could not sign in. Check your connection.';})
     .then(function(){btn.disabled=false;btn.textContent='Sign in';});
 });
-function enter(){if(LIVE)API.getMyTheme().then(function(th){if(th&&th!==THEME&&THEMES.some(function(x){return x.id===th;})){THEME=th;ls('messup_admin_theme',th);setThemeAttr();}}).catch(function(){});
+/* this computer/phone belongs to an admin: make sure the student app on it is never counted as a student */
+function staffDevice(){var d=lsRaw('did');if(typeof d!=='string'||!/^d[0-9a-f]{32}$/.test(d)){var b=new Uint8Array(16);crypto.getRandomValues(b);d='d'+Array.prototype.map.call(b,function(x){return ('0'+x.toString(16)).slice(-2);}).join('');lsRaw('did',d);}
+  API.markStaffDevice(d).catch(function(){});}
+function enter(){if(LIVE)staffDevice();if(LIVE)API.getMyTheme().then(function(th){if(th&&th!==THEME&&THEMES.some(function(x){return x.id===th;})){THEME=th;ls('messup_admin_theme',th);setThemeAttr();}}).catch(function(){});
   $('gate').classList.add('hide');$('shell').classList.remove('hide');$('meBox').innerHTML='<b>'+esc(showName(S.email))+'</b><span class="role">'+(LIVE?'Admin':'Demo mode')+'</span><button class="btn sm" style="margin-top:8px;display:flex" data-act="signout" title="Sign out" aria-label="Sign out"><span aria-hidden="true">🚪</span><span class="so-t">Sign out</span></button>';go(S.view||'dash');}
 
 /* ================= FIRST-TIME SETUP (only while there is no admin yet) ================= */
@@ -623,7 +627,7 @@ function head(t,sub,right){return '<div class="top"><div><h1>'+t+'</h1><p>'+sub+
 
 /* ================= DASHBOARD ================= */
 var range=30;
-function viewDash(){$('main').innerHTML=head('Dashboard','How students are using MessUp','<div class="seg" id="rng">'+[7,30,90].map(function(d){return '<button data-r="'+d+'" aria-pressed="'+(d===range)+'">'+d+' days</button>';}).join('')+'</div><button class="btn sm" id="csv">⬇ Export CSV</button><button class="btn sm" id="ref">↻</button>')+'<div id="dash"><div class="card">Loading…</div></div>';
+function viewDash(){$('main').innerHTML=head('Dashboard','How students are using MessUp · admins and their devices are not counted','<div class="seg" id="rng">'+[7,30,90].map(function(d){return '<button data-r="'+d+'" aria-pressed="'+(d===range)+'">'+d+' days</button>';}).join('')+'</div><button class="btn sm" id="csv">⬇ Export CSV</button><button class="btn sm" id="ref">↻</button>')+'<div id="dash"><div class="card">Loading…</div></div>';
   $('rng').addEventListener('click',function(e){var b=e.target.closest('[data-r]');if(b){range=+b.dataset.r;viewDash();}});
   $('ref').addEventListener('click',viewDash);$('csv').addEventListener('click',exportCsv);
   API.stats(range).then(function(st){S.stats=st;renderDash(st);}).catch(function(e){$('dash').innerHTML='<div class="card">Could not load stats: '+esc(e.message)+'</div>';});}

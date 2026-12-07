@@ -372,6 +372,43 @@ alter table public.visits enable row level security;       -- no policies: only 
 alter table public.view_counts enable row level security;
 revoke all on public.visits, public.view_counts from anon, authenticated;
 
+-- admins are not students: their phones/computers and accounts are left out of every number
+create schema if not exists messup_private;
+create table if not exists messup_private.staff_devices (
+  device_id text primary key check (device_id ~ '^d[0-9a-f]{32}$'),
+  user_id uuid,
+  added_at timestamptz not null default now()
+);
+revoke all on messup_private.staff_devices from public, anon, authenticated;
+create or replace view messup_private.real_visits as
+  select v.* from public.visits v
+  where not exists (select 1 from messup_private.staff_devices s where s.device_id = v.device_id)
+    and not exists (select 1 from public.admins a where a.user_id = v.user_id);
+create or replace view messup_private.real_events as
+  select e.* from public.events e
+  where not exists (select 1 from messup_private.staff_devices s where 'd:' || s.device_id = e.device_id)
+    and not exists (select 1 from public.admins a where 'u:' || a.user_id::text = e.device_id);
+create or replace view messup_private.real_ratings as
+  select r.* from public.ratings r
+  where not exists (select 1 from messup_private.staff_devices s where 'd:' || s.device_id = r.device_id)
+    and not exists (select 1 from public.admins a where 'u:' || a.user_id::text = r.device_id);
+revoke all on messup_private.real_visits, messup_private.real_events, messup_private.real_ratings from public, anon, authenticated;
+create or replace function messup_private.is_staff_device(p_device text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from messup_private.staff_devices where device_id = p_device)
+$$;
+revoke all on function messup_private.is_staff_device(text) from public, anon, authenticated;
+
+-- the admin panel calls this with the device's id, so this device is never counted as a student
+create or replace function public.mark_staff_device(p_device text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_admin() or coalesce(p_device, '') !~ '^d[0-9a-f]{32}$' then return; end if;
+  insert into messup_private.staff_devices (device_id, user_id) values (p_device, auth.uid()) on conflict (device_id) do nothing;
+end $$;
+revoke all on function public.mark_staff_device(text) from public, anon;
+grant execute on function public.mark_staff_device(text) to authenticated;
+
 create or replace function public._today() returns date language sql stable set search_path = '' as $$ select (now() at time zone 'Asia/Kolkata')::date $$;
 
 create or replace function public.log_visit(p_device text, p_hostel text, p_platform text) returns void
@@ -379,6 +416,7 @@ language plpgsql security definer set search_path = public as $$
 declare h int := extract(hour from now() at time zone 'Asia/Kolkata')::int + 1; r record;
 begin
   if p_device !~ '^d[0-9a-f]{32}$' then return; end if;
+  if public.is_admin() or messup_private.is_staff_device(p_device) then return; end if;   -- admins aren't counted
   select * into r from visits where day = _today() and device_id = p_device;
   if r is null then
     insert into visits (day, device_id, user_id, hostel, platform, opens, hours)
@@ -400,6 +438,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if p_device !~ '^d[0-9a-f]{32}$' or p_name not in
      ('today','week','saved','stores','classes','store_open','search','order','rate','scan','share','signup','login','theme') then return; end if;
+  if public.is_admin() or messup_private.is_staff_device(p_device) then return; end if;
   update visits set views = views + 1 where day = _today() and device_id = p_device and views < 300;
   if not found then return; end if;                              -- unknown or over-limit phone: ignored
   insert into view_counts (day, name, n) values (_today(), p_name, 1)
@@ -420,29 +459,29 @@ begin
     'daily', coalesce((select jsonb_agg(jsonb_build_object('day', d.day, 'dau', coalesce(v.dau,0), 'opens', coalesce(v.opens,0),
                      'logged', coalesce(v.logged,0), 'new', coalesce(nw.n,0)) order by d.day)
               from (select g::date as day from generate_series(s::timestamp, t::timestamp, interval '1 day') g) d
-              left join (select day, count(*) dau, sum(opens) opens, count(*) filter (where user_id is not null) logged from visits where day >= s group by day) v on v.day = d.day
-              left join (select day, count(*) n from (select device_id, min(v0.day) as day from visits v0 group by device_id) f group by day) nw on nw.day = d.day), '[]'::jsonb),
-    'wau', (select count(distinct device_id) from visits where day > t - 7),
-    'mau', (select count(distinct device_id) from visits where day > t - 30),
-    'devices_total', (select count(distinct device_id) from visits),
-    'users_total', (select count(*) from auth.users),
-    'signups_7d', (select count(*) from auth.users where created_at > now() - interval '7 days'),
+              left join (select day, count(*) dau, sum(opens) opens, count(*) filter (where user_id is not null) logged from messup_private.real_visits where day >= s group by day) v on v.day = d.day
+              left join (select day, count(*) n from (select device_id, min(v0.day) as day from messup_private.real_visits v0 group by device_id) f group by day) nw on nw.day = d.day), '[]'::jsonb),
+    'wau', (select count(distinct device_id) from messup_private.real_visits where day > t - 7),
+    'mau', (select count(distinct device_id) from messup_private.real_visits where day > t - 30),
+    'devices_total', (select count(distinct device_id) from messup_private.real_visits),
+    'users_total', (select count(*) from auth.users u where not exists (select 1 from admins a where a.user_id = u.id)),
+    'signups_7d', (select count(*) from auth.users u where u.created_at > now() - interval '7 days' and not exists (select 1 from admins a where a.user_id = u.id)),
     'hours', coalesce((select jsonb_agg(coalesce(x.n,0) order by g.i) from generate_series(1,24) g(i)
-               left join (select i, sum(hours[i]) n from visits, generate_series(1,24) i where day > t - 7 group by i) x on x.i = g.i), '[]'::jsonb),
-    'hostel', coalesce((select jsonb_object_agg(coalesce(hostel,'unknown'), n) from (select hostel, count(distinct device_id) n from visits where day > t - 7 group by hostel) h), '{}'::jsonb),
-    'platform', coalesce((select jsonb_object_agg(coalesce(platform,'other'), n) from (select platform, count(distinct device_id) n from visits where day > t - 7 group by platform) h), '{}'::jsonb),
+               left join (select i, sum(hours[i]) n from messup_private.real_visits, generate_series(1,24) i where day > t - 7 group by i) x on x.i = g.i), '[]'::jsonb),
+    'hostel', coalesce((select jsonb_object_agg(coalesce(hostel,'unknown'), n) from (select hostel, count(distinct device_id) n from messup_private.real_visits where day > t - 7 group by hostel) h), '{}'::jsonb),
+    'platform', coalesce((select jsonb_object_agg(coalesce(platform,'other'), n) from (select platform, count(distinct device_id) n from messup_private.real_visits where day > t - 7 group by platform) h), '{}'::jsonb),
     'views', coalesce((select jsonb_object_agg(name, n) from (select name, sum(n) n from view_counts where day > t - 7 group by name) v), '{}'::jsonb),
     'stores', coalesce((select jsonb_agg(row_to_json(z)) from (
                  select e.store_id, count(*) filter (where kind='view') views, count(*) filter (where kind='call') calls,
                         count(*) filter (where kind='wa') whatsapp, count(*) filter (where kind='copy') copies, count(*) filter (where kind='order') orders,
                         count(distinct device_id) people,
-                        (select round(avg(stars)::numeric,2) from ratings r where r.store_id = e.store_id) rating,
-                        (select count(*) from ratings r where r.store_id = e.store_id) ratings
-                 from events e where created_at > now() - interval '30 days' group by e.store_id order by count(*) desc limit 50) z), '[]'::jsonb),
-    'searches', coalesce((select jsonb_agg(row_to_json(q)) from (select query, count(distinct device_id) people from events
+                        (select round(avg(stars)::numeric,2) from messup_private.real_ratings r where r.store_id = e.store_id) rating,
+                        (select count(*) from messup_private.real_ratings r where r.store_id = e.store_id) ratings
+                 from messup_private.real_events e where created_at > now() - interval '30 days' group by e.store_id order by count(*) desc limit 50) z), '[]'::jsonb),
+    'searches', coalesce((select jsonb_agg(row_to_json(q)) from (select query, count(distinct device_id) people from messup_private.real_events
                   where query is not null and query <> '' and created_at > now() - interval '30 days' group by query order by 2 desc limit 15) q), '[]'::jsonb),
-    'ratings_7d', (select count(*) from ratings where created_at > now() - interval '7 days'),
-    'orders_7d', (select count(*) from events where kind='order' and created_at > now() - interval '7 days'),
+    'ratings_7d', (select count(*) from messup_private.real_ratings where created_at > now() - interval '7 days'),
+    'orders_7d', (select count(*) from messup_private.real_events where kind='order' and created_at > now() - interval '7 days'),
     'audit', coalesce((select jsonb_agg(row_to_json(a)) from (select at, email, action, target from admin_audit order by at desc limit 25) a), '[]'::jsonb)
   ) into res;
   return res;
