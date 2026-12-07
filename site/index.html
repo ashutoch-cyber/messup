@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ztpbPcMfob9AW09UrodNr2R99b30e6PYYvRGV9WC6l4=' 'sha256-b38d6+lSsFLzv1jhbJXOAn2B9dxiVeS/qqCuoKD+i2I=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://ztufkilnbzumefngtgxp.supabase.co; manifest-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ztpbPcMfob9AW09UrodNr2R99b30e6PYYvRGV9WC6l4=' 'sha256-SSXPUTrpC2uKFWZa/xLAx1jQvpcbNpgYIQVGDKyZXJA=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://ztufkilnbzumefngtgxp.supabase.co; manifest-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MessUp · ITER Mess Menu</title>
@@ -2807,6 +2807,7 @@ function friendly(e){
   if(m.indexOf('already registered')>-1||m.indexOf('already been registered')>-1)return 'This email already has an account. Try logging in.';
   if(m.indexOf('not confirmed')>-1)return 'confirm';
   if(m.indexOf('expired')>-1||m.indexOf('invalid')>-1&&m.indexOf('otp')>-1||m.indexOf('token')>-1)return 'That code is wrong or expired. Try again or resend it.';
+  if(e&&e.code==='over_email_send_rate_limit'||m.indexOf('email rate limit')>-1)return 'Lots of people are signing up right now. Please try again in an hour.';
   if(e&&e.status===429||m.indexOf('rate')>-1)return 'Too many tries. Please wait a minute.';
   if(m.indexOf('password')>-1&&m.indexOf('6')>-1)return 'Password is too short.';
   return 'Something went wrong. Please try again.';

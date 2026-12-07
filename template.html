@@ -2596,6 +2596,7 @@ function friendly(e){
   if(m.indexOf('already registered')>-1||m.indexOf('already been registered')>-1)return 'This email already has an account. Try logging in.';
   if(m.indexOf('not confirmed')>-1)return 'confirm';
   if(m.indexOf('expired')>-1||m.indexOf('invalid')>-1&&m.indexOf('otp')>-1||m.indexOf('token')>-1)return 'That code is wrong or expired. Try again or resend it.';
+  if(e&&e.code==='over_email_send_rate_limit'||m.indexOf('email rate limit')>-1)return 'Lots of people are signing up right now. Please try again in an hour.';
   if(e&&e.status===429||m.indexOf('rate')>-1)return 'Too many tries. Please wait a minute.';
   if(m.indexOf('password')>-1&&m.indexOf('6')>-1)return 'Password is too short.';
   return 'Something went wrong. Please try again.';
