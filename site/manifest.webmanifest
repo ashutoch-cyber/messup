@@ -1,0 +1,14 @@
+{
+  "name": "MessUp · ITER Mess Menu",
+  "short_name": "MessUp",
+  "description": "Today's ITER hostel mess menu with live timings.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0b17",
+  "theme_color": "#0d0b17",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

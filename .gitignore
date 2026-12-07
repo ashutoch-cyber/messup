@@ -1,0 +1,14 @@
+# built copies at the top level (the real build lives in site/)
+/index.html
+/admin.html
+/_headers
+
+# local / scratch
+Claude outputs/
+dist/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.env
+*.local

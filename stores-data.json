@@ -1,0 +1,839 @@
+{
+ "_help": "SAMPLE stores. Replace with real ones. Set sample:false at the bottom once real. phone/whatsapp: 10-digit Indian number (91 is added). photo: image path or URL (e.g. stores/momo.jpg), leave empty for auto art. hours: 24h HH:MM ranges; 'daily' applies to every day unless a day (sun..sat) overrides it; [] = closed; an end time earlier than start means it runs past midnight. backend: paste your Supabase project URL and anon key to share ratings between all students (see supabase-setup.sql). demo: fake ratings shown only while sample is true.",
+ "sample": true,
+ "stores": [
+  {
+   "id": "night-maggi",
+   "name": "Midnight Maggi Point",
+   "tagline": "Maggi, omelettes & late-night bites",
+   "emoji": "🍜",
+   "colors": [
+    "#ff8a3d",
+    "#e11d48"
+   ],
+   "photo": "",
+   "tags": [
+    "food",
+    "late"
+   ],
+   "location": "Near Gate 2",
+   "phone": "9000000001",
+   "whatsapp": "9000000001",
+   "delivery": "Delivers to hostels · ₹10",
+   "hours": {
+    "daily": [
+     [
+      "19:00",
+      "03:00"
+     ]
+    ]
+   },
+   "menu": [
+    {
+     "cat": "Maggi",
+     "items": [
+      {
+       "n": "Plain Maggi",
+       "p": 40,
+       "v": true
+      },
+      {
+       "n": "Masala Cheese Maggi",
+       "p": 60,
+       "v": true,
+       "hot": true
+      },
+      {
+       "n": "Egg Maggi",
+       "p": 60,
+       "v": false
+      },
+      {
+       "n": "Chicken Maggi",
+       "p": 80,
+       "v": false
+      }
+     ]
+    },
+    {
+     "cat": "Eggs",
+     "items": [
+      {
+       "n": "Double Omelette",
+       "p": 40,
+       "v": false
+      },
+      {
+       "n": "Bread Omelette",
+       "p": 50,
+       "v": false,
+       "hot": true
+      },
+      {
+       "n": "Egg Bhurji",
+       "p": 50,
+       "v": false
+      }
+     ]
+    },
+    {
+     "cat": "Drinks",
+     "items": [
+      {
+       "n": "Masala Chai",
+       "p": 15,
+       "v": true
+      },
+      {
+       "n": "Cold Coffee",
+       "p": 50,
+       "v": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "momo-mania",
+   "name": "Momo Mania",
+   "tagline": "Steamed, fried & tandoori momos",
+   "emoji": "🥟",
+   "colors": [
+    "#a78bfa",
+    "#ec4899"
+   ],
+   "photo": "",
+   "tags": [
+    "food"
+   ],
+   "location": "Food Court, Block B",
+   "phone": "9000000002",
+   "whatsapp": "9000000002",
+   "delivery": "Pickup only",
+   "hours": {
+    "daily": [
+     [
+      "12:00",
+      "22:30"
+     ]
+    ],
+    "tue": []
+   },
+   "menu": [
+    {
+     "cat": "Momos (8 pcs)",
+     "items": [
+      {
+       "n": "Veg Steamed Momos",
+       "p": 60,
+       "v": true
+      },
+      {
+       "n": "Paneer Fried Momos",
+       "p": 90,
+       "v": true,
+       "hot": true
+      },
+      {
+       "n": "Chicken Steamed Momos",
+       "p": 90,
+       "v": false,
+       "hot": true
+      },
+      {
+       "n": "Chicken Tandoori Momos",
+       "p": 130,
+       "v": false
+      }
+     ]
+    },
+    {
+     "cat": "Sides",
+     "items": [
+      {
+       "n": "Veg Spring Roll",
+       "p": 50,
+       "v": true
+      },
+      {
+       "n": "Thukpa",
+       "p": 80,
+       "v": true,
+       "d": "Tibetan noodle soup"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "chai-tapri",
+   "name": "Chai Tapri",
+   "tagline": "Kulhad chai, bun maska & samosas",
+   "emoji": "☕",
+   "colors": [
+    "#d97706",
+    "#7c2d12"
+   ],
+   "photo": "",
+   "tags": [
+    "drinks",
+    "snacks"
+   ],
+   "location": "Opposite Library",
+   "phone": "9000000003",
+   "whatsapp": "",
+   "delivery": "Pickup only",
+   "hours": {
+    "daily": [
+     [
+      "06:30",
+      "11:00"
+     ],
+     [
+      "16:00",
+      "22:00"
+     ]
+    ]
+   },
+   "menu": [
+    {
+     "cat": "Chai",
+     "items": [
+      {
+       "n": "Kulhad Chai",
+       "p": 20,
+       "v": true,
+       "hot": true
+      },
+      {
+       "n": "Ginger Lemon Tea",
+       "p": 20,
+       "v": true
+      },
+      {
+       "n": "Black Coffee",
+       "p": 25,
+       "v": true
+      }
+     ]
+    },
+    {
+     "cat": "Snacks",
+     "items": [
+      {
+       "n": "Bun Maska",
+       "p": 30,
+       "v": true
+      },
+      {
+       "n": "Samosa (2 pcs)",
+       "p": 30,
+       "v": true
+      },
+      {
+       "n": "Veg Puff",
+       "p": 25,
+       "v": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "juice-junction",
+   "name": "Juice Junction",
+   "tagline": "Fresh juices, shakes & sandwiches",
+   "emoji": "🥤",
+   "colors": [
+    "#22c55e",
+    "#0ea5e9"
+   ],
+   "photo": "",
+   "tags": [
+    "drinks",
+    "snacks"
+   ],
+   "location": "Main Canteen Lane",
+   "phone": "9000000004",
+   "whatsapp": "9000000004",
+   "delivery": "Delivers to hostels · Free above ₹150",
+   "hours": {
+    "daily": [
+     [
+      "10:00",
+      "21:00"
+     ]
+    ],
+    "sun": [
+     [
+      "11:00",
+      "20:00"
+     ]
+    ]
+   },
+   "menu": [
+    {
+     "cat": "Fresh juices",
+     "items": [
+      {
+       "n": "Watermelon Juice",
+       "p": 40,
+       "v": true
+      },
+      {
+       "n": "Mosambi Juice",
+       "p": 50,
+       "v": true
+      },
+      {
+       "n": "Mixed Fruit Juice",
+       "p": 60,
+       "v": true,
+       "hot": true
+      }
+     ]
+    },
+    {
+     "cat": "Shakes",
+     "items": [
+      {
+       "n": "Banana Shake",
+       "p": 50,
+       "v": true
+      },
+      {
+       "n": "Oreo Shake",
+       "p": 80,
+       "v": true,
+       "hot": true
+      },
+      {
+       "n": "Cold Coffee with Ice Cream",
+       "p": 90,
+       "v": true
+      }
+     ]
+    },
+    {
+     "cat": "Sandwiches",
+     "items": [
+      {
+       "n": "Veg Grilled Sandwich",
+       "p": 60,
+       "v": true
+      },
+      {
+       "n": "Paneer Tikka Sandwich",
+       "p": 90,
+       "v": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "biryani-house",
+   "name": "Campus Biryani House",
+   "tagline": "Dum biryani & kebabs",
+   "emoji": "🍛",
+   "colors": [
+    "#f59e0b",
+    "#b45309"
+   ],
+   "photo": "",
+   "tags": [
+    "food"
+   ],
+   "location": "Jagamara Road",
+   "phone": "9000000005",
+   "whatsapp": "9000000005",
+   "delivery": "Delivers to hostels · ₹20",
+   "hours": {
+    "daily": [
+     [
+      "12:00",
+      "15:30"
+     ],
+     [
+      "19:00",
+      "23:30"
+     ]
+    ]
+   },
+   "menu": [
+    {
+     "cat": "Biryani",
+     "items": [
+      {
+       "n": "Veg Dum Biryani",
+       "p": 120,
+       "v": true
+      },
+      {
+       "n": "Egg Biryani",
+       "p": 130,
+       "v": false
+      },
+      {
+       "n": "Chicken Dum Biryani",
+       "p": 170,
+       "v": false,
+       "hot": true
+      },
+      {
+       "n": "Mutton Biryani",
+       "p": 260,
+       "v": false
+      }
+     ]
+    },
+    {
+     "cat": "Starters",
+     "items": [
+      {
+       "n": "Chicken 65",
+       "p": 150,
+       "v": false
+      },
+      {
+       "n": "Paneer Tikka",
+       "p": 140,
+       "v": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "biryani-point",
+   "name": "Royal Biryani Point",
+   "tagline": "Budget biryani & chicken fry",
+   "emoji": "🍲",
+   "colors": [
+    "#ef4444",
+    "#7f1d1d"
+   ],
+   "photo": "",
+   "tags": [
+    "food"
+   ],
+   "location": "Near Bus Stand",
+   "phone": "9000000007",
+   "whatsapp": "9000000007",
+   "delivery": "Delivers to hostels · ₹15",
+   "hours": {
+    "daily": [
+     [
+      "12:00",
+      "16:00"
+     ],
+     [
+      "19:00",
+      "23:30"
+     ]
+    ]
+   },
+   "menu": [
+    {
+     "cat": "Biryani",
+     "items": [
+      {
+       "n": "Veg Biryani",
+       "p": 100,
+       "v": true
+      },
+      {
+       "n": "Egg Biryani",
+       "p": 110,
+       "v": false
+      },
+      {
+       "n": "Chicken Biryani",
+       "p": 140,
+       "v": false,
+       "hot": true
+      }
+     ]
+    },
+    {
+     "cat": "Extras",
+     "items": [
+      {
+       "n": "Chicken Fry (4 pcs)",
+       "p": 120,
+       "v": false
+      },
+      {
+       "n": "Raita",
+       "p": 20,
+       "v": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "print-hub",
+   "name": "Print & Stationery Hub",
+   "tagline": "Printouts, xerox, spiral binding",
+   "emoji": "🖨️",
+   "colors": [
+    "#64748b",
+    "#334155"
+   ],
+   "photo": "",
+   "tags": [
+    "stationery"
+   ],
+   "location": "Admin Block, Ground Floor",
+   "phone": "9000000006",
+   "whatsapp": "9000000006",
+   "delivery": "Send PDFs on WhatsApp, collect at counter",
+   "hours": {
+    "daily": [
+     [
+      "08:30",
+      "20:00"
+     ]
+    ],
+    "sun": []
+   },
+   "menu": [
+    {
+     "cat": "Printing",
+     "items": [
+      {
+       "n": "B/W Print (per page)",
+       "p": 2
+      },
+      {
+       "n": "Colour Print (per page)",
+       "p": 10
+      },
+      {
+       "n": "Xerox (per page)",
+       "p": 1
+      }
+     ]
+    },
+    {
+     "cat": "Binding & stuff",
+     "items": [
+      {
+       "n": "Spiral Binding",
+       "p": 30
+      },
+      {
+       "n": "Lab Record Notebook",
+       "p": 60
+      },
+      {
+       "n": "Blue Pen (pack of 5)",
+       "p": 50
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "backend": {
+  "supabaseUrl": "https://ztufkilnbzumefngtgxp.supabase.co",
+  "supabaseAnonKey": "sb_publishable_PJHnNVKRCPBCVwGg6tUMHw_h_cZPA0i",
+  "scanUrl": "",
+  "googleAuth": false
+ },
+ "demo": {
+  "biryani-house": {
+   "r": [
+    [
+     5,
+     18
+    ],
+    [
+     4,
+     9
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "dishes": {
+    "Chicken Dum Biryani": [
+     4.8,
+     21
+    ],
+    "Veg Dum Biryani": [
+     4.3,
+     7
+    ],
+    "Mutton Biryani": [
+     4.6,
+     5
+    ]
+   },
+   "tags": {
+    "Tasty": 19,
+    "Big portion": 11,
+    "Value for money": 7
+   },
+   "q": {
+    "biryani": 64
+   },
+   "clicks": 88
+  },
+  "biryani-point": {
+   "r": [
+    [
+     5,
+     4
+    ],
+    [
+     4,
+     8
+    ],
+    [
+     3,
+     6
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "dishes": {
+    "Chicken Biryani": [
+     3.7,
+     14
+    ],
+    "Veg Biryani": [
+     3.4,
+     5
+    ]
+   },
+   "tags": {
+    "Value for money": 9,
+    "Fast": 5,
+    "Small portion": 4
+   },
+   "q": {
+    "biryani": 21
+   },
+   "clicks": 30
+  },
+  "momo-mania": {
+   "r": [
+    [
+     5,
+     14
+    ],
+    [
+     4,
+     10
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "dishes": {
+    "Chicken Steamed Momos": [
+     4.7,
+     15
+    ],
+    "Paneer Fried Momos": [
+     4.4,
+     9
+    ]
+   },
+   "tags": {
+    "Tasty": 14,
+    "Fast": 6
+   },
+   "q": {
+    "momos": 40,
+    "momo": 12
+   },
+   "clicks": 52
+  },
+  "night-maggi": {
+   "r": [
+    [
+     5,
+     9
+    ],
+    [
+     4,
+     12
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "dishes": {
+    "Masala Cheese Maggi": [
+     4.5,
+     12
+    ],
+    "Bread Omelette": [
+     4.2,
+     8
+    ]
+   },
+   "tags": {
+    "Open late": 15,
+    "Value for money": 8
+   },
+   "q": {
+    "maggi": 30
+   },
+   "clicks": 61
+  },
+  "chai-tapri": {
+   "r": [
+    [
+     5,
+     11
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "dishes": {
+    "Kulhad Chai": [
+     4.8,
+     15
+    ],
+    "Bun Maska": [
+     4.4,
+     6
+    ]
+   },
+   "tags": {
+    "Value for money": 10,
+    "Tasty": 8
+   },
+   "q": {
+    "chai": 22
+   },
+   "clicks": 33
+  },
+  "juice-junction": {
+   "r": [
+    [
+     5,
+     5
+    ],
+    [
+     4,
+     7
+    ],
+    [
+     3,
+     3
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ],
+   "dishes": {
+    "Oreo Shake": [
+     4.5,
+     8
+    ],
+    "Mixed Fruit Juice": [
+     4.0,
+     6
+    ]
+   },
+   "tags": {
+    "Hygienic": 7
+   },
+   "q": {
+    "juice": 15,
+    "shake": 9
+   },
+   "clicks": 25
+  },
+  "print-hub": {
+   "r": [
+    [
+     5,
+     3
+    ],
+    [
+     4,
+     6
+    ],
+    [
+     3,
+     5
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "dishes": {},
+   "tags": {
+    "Fast": 4,
+    "Slow": 3
+   },
+   "q": {
+    "print": 18
+   },
+   "clicks": 40
+  }
+ }
+}
