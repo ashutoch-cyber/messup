@@ -437,7 +437,7 @@ create or replace function public.log_view(p_device text, p_name text) returns v
 language plpgsql security definer set search_path = public as $$
 begin
   if p_device !~ '^d[0-9a-f]{32}$' or p_name not in
-     ('today','week','saved','stores','classes','store_open','search','order','rate','scan','share','signup','login','theme') then return; end if;
+     ('today','week','saved','stores','classes','store_open','search','order','rate','scan','share','signup','login','theme','qr') then return; end if;
   if public.is_admin() or messup_private.is_staff_device(p_device) then return; end if;
   update visits set views = views + 1 where day = _today() and device_id = p_device and views < 300;
   if not found then return; end if;                              -- unknown or over-limit phone: ignored

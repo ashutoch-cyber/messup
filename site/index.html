@@ -2,19 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ztpbPcMfob9AW09UrodNr2R99b30e6PYYvRGV9WC6l4=' 'sha256-SSXPUTrpC2uKFWZa/xLAx1jQvpcbNpgYIQVGDKyZXJA=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://ztufkilnbzumefngtgxp.supabase.co; manifest-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IwActkSKWlXK04opL9GVI2D4Qe1LtjoV37N1KXChH6Y=' 'sha256-HTL+N8Yuw4ME028vG/v8bk/blHs6Oo4ywhYFThV0CDs=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://ztufkilnbzumefngtgxp.supabase.co; manifest-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MessUp · ITER Mess Menu</title>
 <meta name="application-name" content="MessUp">
 <meta name="apple-mobile-web-app-title" content="MessUp">
 <meta name="description" content="Today's ITER hostel mess menu: breakfast, lunch, snacks and dinner for the boys and girls hostels, with live timings.">
-<meta name="theme-color" content="#0d0b17">
+<meta name="theme-color" content="#fff6d6">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>/* the install manifest only works when served over http(s); skip it when opened as a file */
-if(/^https?:$/.test(location.protocol)){var _m=document.createElement('link');_m.rel='manifest';_m.href='manifest.webmanifest';document.head.appendChild(_m);}</script>
+if(/^https?:$/.test(location.protocol)){var _m=document.createElement('link');_m.rel='manifest';_m.href='manifest.webmanifest';document.head.appendChild(_m);}
+try{var _t=JSON.parse(localStorage.getItem('messup_theme')||'"pop"');document.documentElement.setAttribute('data-theme',/^(dark|light|pop|canteen)$/.test(_t)?_t:'pop');}catch(e){document.documentElement.setAttribute('data-theme','pop');}</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1196,7 +1197,7 @@ var store = {
 };
 var state = {
   hostel: store.get('hostel','boys'),
-  theme: store.get('theme', (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'),
+  theme: store.get('theme', 'pop'),          // Pop Thali is the default look; anyone can change it
   favs: store.get('favs',[]),
   ticks: store.get('ticks',true),
   offset: 0,          // selected day offset from today (0..6)
@@ -1300,7 +1301,7 @@ function applyTheme(id,ev){
   } else go();
 }
 function renderTheme(){
-  if(!themeObj(state.theme)||themeObj(state.theme).id!==state.theme)state.theme='dark';
+  if(!themeObj(state.theme)||themeObj(state.theme).id!==state.theme)state.theme='pop';
   document.documentElement.setAttribute('data-theme',state.theme);
   $('themeBtn').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.9 1.2-1.8-.5-1.1.2-2.2 1.4-2.2H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7" r="1.3" fill="currentColor"/><circle cx="15.5" cy="7.5" r="1.3" fill="currentColor"/></svg>';
   var sb=$('soundBtn');
@@ -2869,7 +2870,7 @@ function pullProfile(){if(!syncOn())return Promise.resolve();var id=AU.session.u
       applyRow(r);})
     .catch(function(){SYNC.pullFailed=true;});}
 /* sign-out on a real account: everything personal leaves this phone (it is safe in the account) */
-function resetLook(){var def=(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';
+function resetLook(){var def='pop';
   SYNC.applying=true;try{state.theme=def;state.ticks=true;state.hostel='boys';['theme','ticks','hostel','syncDirty','noticeGone','owner'].forEach(function(k){try{localStorage.removeItem('messup_'+k);}catch(e){}});}finally{SYNC.applying=false;}
   SYNC.pulled=false;SYNC.pullFailed=false;AU.isAdmin=false;try{renderTheme();renderAll(false);renderSaved();renderClasses(false);renderClassStrip();if(typeof renderNotice==='function')renderNotice();}catch(e){}}
 
@@ -3326,7 +3327,7 @@ function authBoot(){
   if(hp.get('error_description')){history.replaceState(null,'',location.pathname+location.search);setTimeout(function(){toast(decodeURIComponent(hp.get('error_description')));},1500);}
   updateAvatar();
   if(AU.live&&AU.session&&AU.session.refresh_token){if(AU.session.expires_at*1000-Date.now()<120000)refreshSession().then(function(){updateAvatar();afterBoot();});else{scheduleRefresh();afterBoot();}}
-  if(!signedIn()&&!store.get('guest',false))showAuth('welcome');
+  if(!signedIn()&&(!store.get('guest',false)||/[?&]from=qr\b/.test(location.search)))showAuth('welcome');
 }
 
 /* ================= PUBLISHED BY ADMINS: menu, stores, meal timings, notices =================
@@ -3401,9 +3402,9 @@ $('notice').addEventListener('click',function(e){if(!e.target.closest('.nx'))ret
 /* ================= USAGE STATS (anonymous; only with a database) =================
    A random phone id (no name, no email) so admins can count daily students. One "open" per 20+ minutes away. */
 var lastVisit=0;
-function logVisit(){if(!REMOTE.on||Date.now()-lastVisit<5*60e3)return;lastVisit=Date.now();
+function logVisit(){if(!REMOTE.on||Date.now()-lastVisit<5*60e3)return Promise.resolve();lastVisit=Date.now();
   var u=navigator.userAgent,pf=/android/i.test(u)?'android':/iphone|ipad|ipod/i.test(u)?'ios':/windows|macintosh|linux|cros/i.test(u)?'desktop':'other';
-  sbFetch('rpc/log_visit',{method:'POST',body:{p_device:DEVICE,p_hostel:state.hostel,p_platform:pf},prefer:'return=minimal'}).catch(function(){lastVisit=0;});}
+  return sbFetch('rpc/log_visit',{method:'POST',body:{p_device:DEVICE,p_hostel:state.hostel,p_platform:pf},prefer:'return=minimal'}).catch(function(){lastVisit=0;});}
 var viewSeen={};
 function logView(name){if(!REMOTE.on)return;
   /* the same screen is counted at most once a minute so quick back-and-forth taps don't inflate it */
@@ -3420,7 +3421,10 @@ renderClassStrip();
 renderSeason();
 fetchWeather();
 tryLive();
-logVisit();logView('today');
+/* opened from the printed QR code (?from=qr): count it, tidy the address, and show sign-up / log-in to new visitors */
+var FROM_QR=/[?&]from=qr\b/.test(location.search);
+if(FROM_QR){try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}}
+logVisit().then(function(){logView('today');if(FROM_QR)logView('qr');});
 loadPublished().then(function(ok){if(ok)afterPub();});
 setInterval(function(){renderHero();renderHeader();
   var L=liveStatus(new Date());document.querySelectorAll('.stop').forEach(function(b){b.classList.toggle('is-live',state.offset===0&&L.state==='now'&&L.meal.type===b.dataset.m);});
