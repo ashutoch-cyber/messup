@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IwActkSKWlXK04opL9GVI2D4Qe1LtjoV37N1KXChH6Y=' 'sha256-1BvcS18fQPt5bthlYcsMsS8XqhEJd0i2igMHR56MSOw=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://ztufkilnbzumefngtgxp.supabase.co; manifest-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IwActkSKWlXK04opL9GVI2D4Qe1LtjoV37N1KXChH6Y=' 'sha256-yDrmwKxfEnWrDrNLsM/P8AewXZ5nRsuuFcz+n0m+XBY=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://ztufkilnbzumefngtgxp.supabase.co; manifest-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MessUp · ITER Mess Menu</title>
@@ -352,10 +352,20 @@ html,body{overscroll-behavior-y:contain}
 :root[data-theme="pop"] .item .ic{background:var(--accent);border:2px solid #111}
 :root[data-theme="pop"] .item:nth-child(even) .ic{background:var(--accent2)}
 :root[data-theme="pop"] .brand{font-weight:800;letter-spacing:-.045em;font-size:34px}
-:root[data-theme="pop"] .hero-meal{font-size:46px}
-:root[data-theme="pop"] .ring{width:96px;height:96px}
+:root[data-theme="pop"] .hero-meal{font-size:clamp(32px,15cqi,48px)}
+:root[data-theme="pop"] .hero-body .ring{width:clamp(76px,25cqi,96px);height:clamp(76px,25cqi,96px)}
 .brand,.chip{white-space:nowrap}
 .hero-body>div:first-child{min-width:0}
+/* the big meal name has the whole card width; time and dishes sit beside the countdown ring, so nothing overlaps on small phones */
+.hero{container-type:inline-size}
+.hero-body{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"meal meal" "time ring" "peek ring";column-gap:12px;align-items:end}
+.hero-body>div:first-child{display:contents}
+.hero-meal{grid-area:meal;font-size:clamp(34px,16.5cqi,54px);overflow-wrap:anywhere}
+.hero-time{grid-area:time;align-self:end}
+.hero-peek{grid-area:peek;align-self:start;max-width:none}
+.hero-body .ring{grid-area:ring;align-self:center;width:clamp(78px,27cqi,104px);height:clamp(78px,27cqi,104px)}
+.ring .big{font-size:clamp(19px,7.2cqi,26px)}
+.wx-chip{background:rgba(0,0,0,.38)}
 :root[data-theme="pop"] .up{color:#111;background:var(--accent);-webkit-background-clip:border-box;background-clip:border-box;padding:0 8px;margin-left:3px;border:3px solid #111;border-radius:12px;transform:rotate(-4deg);box-shadow:3px 3px 0 #111}
 :root[data-theme="pop"] .up::after{border-bottom-color:#111;right:-16px}
 :root[data-theme="pop"] .hero-meal{font-weight:800;letter-spacing:-.05em}
@@ -373,7 +383,7 @@ html,body{overscroll-behavior-y:contain}
 :root[data-theme="canteen"] .aurora{opacity:.22}
 :root[data-theme="canteen"] .grain{opacity:.12}
 :root[data-theme="canteen"] :is(.brand,.hero-meal,.section-h h2,.wday-h b,.day .dd,.ring .big,.splash h1,.sheet h3){font-weight:400;letter-spacing:0}
-:root[data-theme="canteen"] .hero-meal{font-size:50px;line-height:1}
+:root[data-theme="canteen"] .hero-meal{font-size:clamp(30px,14.5cqi,50px);line-height:1}
 :root[data-theme="canteen"] :is(.seg,.rail,.item,.chip,.icon-btn,.share,.wday,.wm,.sv,.empty,.ptr){background:#fffaf0;border:1.5px solid rgba(120,50,30,.22);box-shadow:0 3px 0 rgba(120,50,30,.14);backdrop-filter:none;-webkit-backdrop-filter:none}
 :root[data-theme="canteen"] .item{border-radius:16px}
 :root[data-theme="canteen"] .item .ic{border-radius:50%;background:#fff;border:2px dashed color-mix(in srgb,var(--accent) 55%,transparent)}
@@ -1039,7 +1049,7 @@ input[type=range].rng::-moz-range-thumb{width:22px;height:22px;border-radius:50%
 :root[data-theme="pop"] :is(.st-opt,.st-pre,.dice,.st-av){border:2.5px solid #111;box-shadow:3px 3px 0 #111}
 
 @media (min-width:700px){
-  .hero{min-height:250px}.hero-meal{font-size:64px}
+  .hero{min-height:250px}.hero-meal{font-size:clamp(34px,16.5cqi,64px)}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
@@ -1648,7 +1658,8 @@ function fetchWeather(force){
 function renderWeather(){
   var hero=$('hero'), layer=$('wx'), chip=$('wxChip');
   if(!wxNow){chip.textContent='';hero.removeAttribute('data-wx');return;}
-  var k=wxNow.kind, m=WX_META[k]||WX_META.clear;
+  var k=wxNow.kind, m=WX_META[k]||WX_META.clear, hr=new Date().getHours();
+  if(k==='clear'&&(hr<6||hr>=18))m=['🌙','Clear night'];
   chip.textContent=m[0]+' '+(wxNow.temp!=null?wxNow.temp+'°':m[1]);
   chip.title=m[1]+' in Bhubaneswar';
   hero.setAttribute('data-wx',k);
