@@ -1,6 +1,6 @@
 // MessUp offline cache. Only the app's own files and Google Fonts are cached.
 // Never cached: anything with a login token, API calls (Supabase, weather, menu feed), errors or redirects.
-const CACHE = 'messup-04be0807d8';   // build.py stamps a new value on every change, so phones see an update
+const CACHE = 'messup-ed491521af';   // build.py stamps a new value on every change, so phones see an update
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png'];
 
 self.addEventListener('install', e => {

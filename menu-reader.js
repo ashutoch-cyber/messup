@@ -80,30 +80,114 @@ function parseMessMenu(raw,W,H,vocab){
 }
 
 /* store menu card: "Paneer Roll .... ₹70" lines, with category headings */
-function parseMenuCard(raw,W){
-  var words=mpWords(raw,W).sort(function(a,b){return a.cy-b.cy||a.x0-b.x0;}),lines=[];
-  words.forEach(function(w){var L=null;for(var i=lines.length-1;i>=0&&i>=lines.length-4;i--)if(Math.abs(lines[i].cy-w.cy)<Math.max(lines[i].h,w.h)*.6){L=lines[i];break;}
-    if(!L){L={cy:w.cy,h:w.h,ws:[]};lines.push(L);}L.ws.push(w);});
-  var cats=[],cur=null,started=false;
-  lines.forEach(function(l){var ws=l.ws.sort(function(a,b){return a.x0-b.x0;}),t=ws.map(function(w){return w.t;}).join(' ').replace(/\s+/g,' ').trim();
-    var m=t.match(/^(.*?[A-Za-z].*?)[\s.\-–:…_·]*(?:₹|rs\.?|inr|r5\.?|z)?\s*(\d{1,4})(?:\s*\/-|\s*\/|\.00)?\s*$/i);
-    if(/\d{5}\s?\d{5}|\+91|order|call|whats/i.test(t))return;   /* phone / contact line */
-    if(m&&+m[2]>0&&+m[2]<=5000){var price=m[2],nt=m[1].split(/\s+/);
-      /* drop rupee-sign misreads and duplicated price tokens from the end of the name: "Paneer Roll R", "Roll 80", "R60" */
-      while(nt.length>1){var last=nt[nt.length-1].replace(/[.,:]/g,'');if(/^(₹|rs|inr|r|z|%|r5|\d+|r\d+|₹\d+)$/i.test(last))nt.pop();else break;}
-      var name=nt.join(' ').replace(/[\s.\-–:…_·₹]+$/,'').trim();
-      if(name.replace(/[^A-Za-z]/g,'').length<2)return;
-      if(!cur){cur={cat:'Menu',items:[]};cats.push(cur);}started=true;
-      if(name===name.toUpperCase()&&name.length>3)name=name.toLowerCase().replace(/\b[a-z]/g,function(c){return c.toUpperCase();});
-      cur.items.push({n:name.slice(0,60),p:+m[2],v:/chicken|egg|fish|mutton|prawn|omelette/i.test(name)?false:true});return;}
-    var letters=t.replace(/[^A-Za-z ]/g,'').trim();
-    var realWord=letters.split(/\s+/).some(function(w){return w.length>=3&&/[aeiou]/i.test(w)&&new Set(w.toLowerCase()).size>2;});
-    if(realWord&&letters.length>=3&&letters.length<=28&&t.split(' ').length<=4&&!/\d/.test(t)){
-      if(cur&&!cur.items.length){cur.cat=letters;return;}
-      cur={cat:(letters===letters.toUpperCase()?letters.toLowerCase().replace(/\b[a-z]/g,function(c){return c.toUpperCase();}):letters),items:[]};cats.push(cur);}
+/* ---------- store menu card ----------
+   Works on single-column cards with dotted leaders, two-column cards, and tables with HALF / FULL (or S / M / L) price columns.
+   Price = right-most number of each dish line; the rupee sign is often misread (₹70 -> "270", "©70", "¥70"): the width
+   of the word box tells whether a rupee glyph is hiding in it. */
+var MC_CUR=/^(₹|rs\.?|inr|r5\.?|[©¥€£%=$&?¢#*~]|[zfrtx])$/i;
+function mcPrice(t){var s=String(t).replace(/^[([{]+|[)\]}.,:;]+$/g,''),pre='';
+  var m=s.match(/^(₹|rs\.?|inr|r5\.?|[©¥€£%=$&?¢#*~»«{}<>§¶]|[zfrtxZFRTX])?\s*(\d{1,4})(?:\/-?|-|\.00|\.0|\/=)?$/);
+  if(!m)m=s.match(/^(rs\.?|inr)\s*(\d{1,4})(?:\/-?|-|\.00)?$/i);
+  if(!m)return null;var v=+m[2];if(!v||v>5000)return null;return {p:v,pre:!!m[1],digits:m[2],raw:s};}
+/* a price read again from a small crop: "₹ 60", "Rs.60", "60/-"; with a rupee-style card, "260" in a crop as wide as "₹60" is 60 */
+function mcReadPrice(t,styled){var ws=String(t||'').replace(/[|]/g,' ').trim().split(/\s+/).filter(Boolean),best=null;
+  ws.forEach(function(w){var pr=mcPrice(w);if(pr)best=pr;});if(!best)return 0;var d=best.digits;
+  if(styled&&!best.pre&&d.length>=3&&/^[2347]/.test(d)&&!/(₹|rs|©|¥|€)/i.test(t))return +d.slice(1);return best.p;}
+function mcVeg(n){return /chicken|chiken|egg|omel|fish|mutton|prawn|keema|kheema|beef|pork|crab|lamb|meat|non[\s-]?veg|tuna|bacon|salami|sausage|kebab|kabab|tikka(?!.*paneer)/i.test(n)&&!/paneer|veg(?!.*non)|mushroom|gobi|aloo/i.test(n.replace(/non[\s-]?veg/i,''))?false:/chicken|egg|omel|fish|mutton|prawn|keema|beef|pork|crab|lamb|meat|non[\s-]?veg|tuna/i.test(n)?false:true;}
+function mcTitle(t){return t===t.toUpperCase()&&/[A-Z]{3}/.test(t)?t.toLowerCase().replace(/(^|[\s(\/-])([a-z])/g,function(_,a,b){return a+b.toUpperCase();}):t;}
+function parseMenuCard(raw,W,H,fullText){
+  var NOISE=/^[|\-_—–=.,:;'"`~()\[\]{}\\!*+°»«‘’“”•·]+$/;
+  var words=raw.map(function(w){return {t:String(w.t||'').trim(),x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1,c:w.c==null?90:w.c};})
+    .filter(function(w){return w.t&&!NOISE.test(w.t)&&(w.x1-w.x0)<W*.6&&(w.c>=15||/\d/.test(w.t)&&w.t.length<=6);})
+    .map(function(w){w.cx=(w.x0+w.x1)/2;w.cy=(w.y0+w.y1)/2;w.h=Math.max(1,w.y1-w.y0);w.pr=mcPrice(w.t);return w;});
+  /* junk from leader lines and smudges: very low confidence, or letter soup */
+  function junk(w){if(w.pr)return false;var t=w.t;if(w.c<35&&!/^[A-Za-z]{3,}$/.test(t))return true;if(w.c<20)return true;
+    if(/(.)\1{3,}/.test(t)||/^[^A-Za-z0-9(]+$/.test(t))return true;if(t.replace(/[A-Za-z0-9()&'.,\/-]/g,'').length>t.length*.3)return true;return false;}
+  /* lines */
+  var srt=words.slice().sort(function(a,b){return a.cy-b.cy||a.x0-b.x0;}),lines=[];
+  srt.forEach(function(w){var L=null;for(var i=lines.length-1;i>=0&&i>=lines.length-4;i--){var l=lines[i];if(Math.abs(l.cy-w.cy)<Math.max(Math.min(l.h,w.h)*.65,4)){L=l;break;}}
+    if(!L){L={cy:w.cy,h:w.h,ws:[]};lines.push(L);}L.ws.push(w);if(!w.pr&&!junk(w)&&w.c>=50)L.h=Math.max(L.h,w.h);});
+  lines.forEach(function(l){l.ws.sort(function(a,b){return a.x0-b.x0;});
+    /* the two OCR passes can both keep the same word: drop repeats that overlap */
+    l.ws=l.ws.filter(function(w,i){var p=l.ws[i-1];return !(p&&p.t.toLowerCase()===w.t.toLowerCase()&&w.x0<p.x1);});});
+  /* the right-most price-like word of each line, then the columns those prices line up in */
+  var P=[];lines.forEach(function(l){l.ws.forEach(function(w){if(w.pr&&!/^\d{5,}/.test(w.t))P.push(w);});});
+  if(!P.length)return {error:'No prices found. Make sure prices are visible (like “Paneer Roll ₹70”).'};
+  var hs=lines.map(function(l){return l.h;}).sort(function(a,b){return a-b;}),medH=hs[Math.floor(hs.length/2)]||20;
+  var tol=Math.max(medH*2.2,W*.035),cl=[];
+  P.slice().sort(function(a,b){return a.x1-b.x1;}).forEach(function(w){var c=cl[cl.length-1];if(c&&w.x1-c.x1s[c.x1s.length-1]<=tol){c.ws.push(w);c.x1s.push(w.x1);}else cl.push({ws:[w],x1s:[w.x1]});});
+  cl.forEach(function(c){c.x1=c.x1s[Math.floor(c.x1s.length/2)];c.x0=Math.min.apply(null,c.ws.map(function(w){return w.x0;}));c.lines=0;});
+  /* a real price column is long and neatly right-aligned; numbers inside dish names ("Paneer 65", "250 ml") are scattered */
+  var maxN=Math.max.apply(null,cl.map(function(c){return c.ws.length;}));cl=cl.filter(function(c){return c.ws.length>=Math.max(2,maxN*.3);});
+  P=[];cl.forEach(function(c){P=P.concat(c.ws);});
+  if(!cl.length)return {error:'No prices found. Make sure prices are visible (like “Paneer Roll ₹70”).'};
+  /* rupee hidden in a word box: estimate glyph width from boxes with an explicit symbol (or from the widest per-digit boxes) */
+  var gl=P.filter(function(w){return w.pr.pre;}).map(function(w){return (w.x1-w.x0)/w.pr.raw.replace(/\s/g,'').length;});
+  var dg=P.filter(function(w){return !w.pr.pre;}).map(function(w){return (w.x1-w.x0)/w.pr.digits.length;}).sort(function(a,b){return a-b;});
+  if(!gl.length&&dg.length)gl=dg.slice(0,Math.max(1,Math.ceil(dg.length/2)));gl.sort(function(a,b){return a-b;});var g=gl.length?gl[Math.floor(gl.length/2)]:medH*.55;
+  var styled=P.filter(function(w){return w.pr.pre||(w.x1-w.x0)/w.pr.digits.length>g*1.25;}).length>=P.length*.4;
+  P.forEach(function(w){var pr=w.pr,d=pr.digits;
+    if(styled&&!pr.pre&&d.length>=3&&/^[2347]/.test(d)&&Math.abs((w.x1-w.x0)/d.length-g)<g*.22){
+      /* as wide as the other "₹ + digits" boxes, not one glyph wider: the first "digit" is the rupee sign */
+      var same=P.filter(function(o){return o!==w&&Math.abs((o.x1-o.x0)-(w.x1-w.x0))<g*.5;}),narrowerDigits=same.filter(function(o){return o.pr.digits.length===d.length-1;}).length,sameDigits=same.filter(function(o){return o.pr.digits.length===d.length&&!/^[2347]/.test(o.pr.digits);}).length;
+      if(narrowerDigits>=sameDigits){pr.p=+d.slice(1);pr.fixed=true;}}});
+  /* regions: two price columns with dish names between them = a two-column card; with nothing between = HALF/FULL style price columns */
+  cl.sort(function(a,b){return a.x1-b.x1;});var regions=[],cur={x0:0,cols:[cl[0]]};
+  for(var ci=1;ci<cl.length;ci++){var A=cl[ci-1],B=cl[ci];
+    var between=words.filter(function(w){return !w.pr&&!junk(w)&&w.c>=55&&w.x0>A.x1+medH*.5&&w.x1<B.x0-medH*.3&&/[A-Za-z]{3}/.test(w.t);}).length;
+    if(between>=2){cur.x1=A.x1+medH;regions.push(cur);cur={x0:A.x1+medH,cols:[B]};}else cur.cols.push(B);}
+  cur.x1=W+1;regions.push(cur);
+  /* text height of dish lines, to tell headings (bigger or ALL CAPS) from dishes whose price wasn't read */
+  var ih=[],caps=0,nItems=0;lines.forEach(function(l){var pw=l.ws.filter(function(w){return w.pr&&P.indexOf(w)>=0;});if(!pw.length)return;
+    var nw=l.ws.filter(function(w){return !w.pr&&!junk(w)&&w.c>=60&&/[A-Za-z]{2}/.test(w.t);});if(!nw.length)return;nItems++;
+    ih.push(nw.map(function(w){return w.h;}).sort(function(a,b){return a-b;})[Math.floor(nw.length/2)]);var tx=nw.map(function(w){return w.t;}).join('');if(tx===tx.toUpperCase())caps++;});
+  ih.sort(function(a,b){return a-b;});var itemH=ih.length?ih[Math.floor(ih.length/2)]:medH,itemsCaps=caps>nItems*.5;
+  var cats=[],count=0,need=0;
+  regions.forEach(function(R){
+    var colX=R.cols.map(function(c){return c.x1;}),firstPX=Math.min.apply(null,R.cols.map(function(c){return c.x0;}));
+    function colOf(w){for(var i=0;i<colX.length;i++)if(Math.abs(w.x1-colX[i])<=tol)return i;return -1;}
+    var labels=R.cols.map(function(){return '';}),curCat=null,started=false;
+    lines.forEach(function(l){
+      var ws=l.ws.filter(function(w){return w.cx>=R.x0&&w.cx<R.x1;});if(!ws.length)return;
+      var t=ws.map(function(w){return w.t;}).join(' ');
+      if(/\d{5}\s?\d{5}|\+91|whats ?app|call|order|phone|mob(ile)?\b|timing|open\s|closed|gst|www\.|@/i.test(t)&&!ws.some(function(w){return w.pr&&colOf(w)>=0;}))return;
+      var prices=[];ws.forEach(function(w){if(w.pr&&!(w.pr.digits.length>=5)){var k=colOf(w);if(k>=0&&w.x0>=firstPX-medH*3)prices[k]=w;}});
+      var nameWs=ws.filter(function(w){return w.x1<=firstPX+medH*.5&&prices.indexOf(w)<0;});
+      if(prices.filter(Boolean).length){
+        /* dish name: words from the left until a wide gap or junk (leader dots) */
+        var nm=[];for(var i=0;i<nameWs.length;i++){var w=nameWs[i],pv=nm[nm.length-1];
+          if(junk(w))break;if(pv&&w.x0-pv.x1>Math.max(w.h,pv.h)*2.2)break;if(w.pr&&MC_CUR.test(w.t))break;nm.push(w);}
+        while(nm.length&&(MC_CUR.test(nm[nm.length-1].t)||/^[^A-Za-z0-9(]+$/.test(nm[nm.length-1].t)||(nm[nm.length-1].c<45&&nm[nm.length-1].t.length<=2)))nm.pop();
+        var name=nm.map(function(w){return w.t;}).join(' ').replace(/\s+/g,' ').replace(/[\s.\-–:…_·₹©¥€]+$/,'').replace(/^[\s.\-–:…_·•*]+/,'').trim();
+        if(name.replace(/[^A-Za-z]/g,'').length<2)return;
+        name=mcTitle(name);if(/\([^)]*$/.test(name))name+=')';
+        if(!curCat){curCat={cat:'Menu',items:[]};cats.push(curCat);}started=true;
+        prices.forEach(function(pw,k){if(!pw)return;var lab=R.cols.length>1?(labels[k]||(R.cols.length===2?['Half','Full'][k]:'Size '+(k+1))):'';
+          curCat.items.push({n:(name+(lab?' ('+lab+')':'')).slice(0,60),p:pw.pr.p,v:mcVeg(name),fixed:!!pw.pr.fixed});count++;});
+        return;}
+      /* no price: HALF / FULL labels over the price columns */
+      if(R.cols.length>1){var hit=0;ws.forEach(function(w){var k=colOf(w);if(k<0){for(var j=0;j<colX.length;j++)if(w.cx>R.cols[j].x0-medH*2&&w.cx<colX[j]+medH)k=j;}if(k>=0&&/^[A-Za-z][A-Za-z.\/]{0,9}$/.test(w.t)&&!/^(item|items|price|rate|rs|name|dish)$/i.test(w.t)){labels[k]=mcTitle(w.t.replace(/\.$/,''));hit++;}});if(hit>=2)return;}
+      /* category heading */
+      var good=nameWs.filter(function(w){return !junk(w)&&w.c>=50;}),txt=good.map(function(w){return w.t;}).join(' ').replace(/[^A-Za-z&' -]/g,' ').replace(/\s+/g,' ').trim();
+      if(!txt||txt.length<3||txt.length>30||good.length>4||good.length<nameWs.length*.6)return;
+      if(/^(item|items|menu|price|rate|name|dish|half|full)( (item|items|price|rate|half|full|name))*$/i.test(txt))return;
+      var gh=good.map(function(w){return w.h;}).sort(function(a,b){return a-b;})[Math.floor(good.length/2)];
+      var looksHeading=(txt===txt.toUpperCase()&&!itemsCaps)||gh>=itemH*1.3||!started;
+      if(!looksHeading&&started&&curCat&&good.length<=6){
+        /* a dish whose price wasn't read: keep it, and say where its price should be so the app can look again */
+        var bx=R.cols.map(function(c){return [Math.max(R.x0,c.x0-medH*2.5),l.cy-l.h*.9,Math.min(R.x1,c.x1+medH*1.2),l.cy+l.h*.9];});
+        var nm2=mcTitle(good.map(function(w){return w.t;}).join(' ').replace(/[\s.\-–:…_·₹©¥€]+$/,''));
+        R.cols.forEach(function(c,k){var lab=R.cols.length>1?(labels[k]||(R.cols.length===2?['Half','Full'][k]:'Size '+(k+1))):'';
+          curCat.items.push({n:(nm2+(lab?' ('+lab+')':'')).slice(0,60),p:0,v:mcVeg(nm2),need:true,box:bx[k]});count++;need++;});
+        return;}
+      var heading={cat:mcTitle(txt),items:[]};
+      if(curCat&&!curCat.items.length){curCat.cat=heading.cat;return;}
+      curCat=heading;cats.push(curCat);});
   });
   cats=cats.filter(function(c){return c.items.length;});
-  if(!cats.length)return {error:'No items with prices found. Make sure prices are visible (like “Paneer Roll ₹70”).'};
-  return {cats:cats,count:cats.reduce(function(s,c){return s+c.items.length;},0)};
+  /* same heading in two regions (rare): keep separate; drop exact duplicate items */
+  cats.forEach(function(c){var seen={};c.items=c.items.filter(function(it){var k=it.n.toLowerCase()+'|'+it.p;if(seen[k])return false;seen[k]=1;return true;});});
+  if(!cats.length)return {error:'No dishes with prices found. Try a straighter, closer photo with the prices visible.'};
+  return {cats:cats,need:need,styled:styled,count:cats.reduce(function(s,c){return s+c.items.length;},0),fixed:cats.reduce(function(s,c){return s+c.items.filter(function(i){return i.fixed;}).length;},0)};
 }
-if(typeof module!=='undefined')module.exports={parseMessMenu:parseMessMenu,parseMenuCard:parseMenuCard};
+if(typeof module!=='undefined')module.exports={parseMessMenu:parseMessMenu,parseMenuCard:parseMenuCard,mcReadPrice:mcReadPrice};

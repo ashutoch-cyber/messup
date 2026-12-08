@@ -20,6 +20,8 @@ function prepCanvas(src,doc,opts){
   for(y=0;y<H;y++){var y0=Math.max(0,y-r),y1=Math.min(H,y+r+1);for(xx=0;xx<W;xx++){var x0=Math.max(0,xx-r),x1=Math.min(W,xx+r+1);
     var s=I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0],m=s/((y1-y0)*(x1-x0)),v=g[y*W+xx];
     bin[y*W+xx]=(v<m*(opts&&opts.k||0.86)&&v<200)?1:0;}}
+  /* menu cards: erase dotted / dashed leader lines ("Veg Roll ........ ₹60"): chains of tiny blobs on one baseline */
+  if(opts&&opts.dots)killDots(bin,W,H);
   /* erase long horizontal / vertical strokes = table borders */
   /* a border is a long run of dark pixels; looking at 3 neighbouring rows/cols at once also catches slightly wavy or tilted lines */
   var minH=Math.max(90,W*0.07),minV=Math.max(70,H*0.05),kill=new Uint8Array(n),run,st,k;
@@ -32,6 +34,25 @@ function prepCanvas(src,doc,opts){
     p[i*4]=p[i*4+1]=p[i*4+2]=v2;p[i*4+3]=255;}
   x.putImageData(img,0,0);
   return c;
+}
+
+function killDots(bin,W,H){
+  var lab=new Int32Array(W*H),blobs=[],st=[],maxD=Math.max(6,Math.round(W/150));
+  for(var i0=0;i0<W*H;i0++){if(!bin[i0]||lab[i0])continue;var id=blobs.length+1,x0=1e9,y0=1e9,x1=-1,y1=-1,n=0,big=false;st.length=0;st.push(i0);lab[i0]=id;
+    while(st.length){var k=st.pop(),x=k%W,y=(k-x)/W;n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x1-x0>maxD*1.6||y1-y0>maxD){big=true;}
+      if(x>0&&bin[k-1]&&!lab[k-1]){lab[k-1]=id;st.push(k-1);}if(x<W-1&&bin[k+1]&&!lab[k+1]){lab[k+1]=id;st.push(k+1);}
+      if(y>0&&bin[k-W]&&!lab[k-W]){lab[k-W]=id;st.push(k-W);}if(y<H-1&&bin[k+W]&&!lab[k+W]){lab[k+W]=id;st.push(k+W);}}
+    blobs.push(big?null:{x0:x0,y0:y0,x1:x1,y1:y1,cy:(y0+y1)/2,cx:(x0+x1)/2,id:id});}
+  var sm=blobs.filter(Boolean).sort(function(a,b){return a.cy-b.cy||a.cx-b.cx;}),used={},kill={};
+  /* group small blobs into rows, then into chains with regular small spacing */
+  for(var i=0;i<sm.length;i++){var b=sm[i];if(used[b.id])continue;var row=[b];used[b.id]=1;
+    for(var j=i+1;j<sm.length&&sm[j].cy-b.cy<=maxD*.6;j++){if(!used[sm[j].id]&&Math.abs(sm[j].cy-b.cy)<=maxD*.6){row.push(sm[j]);used[sm[j].id]=1;}}
+    row.sort(function(a,b){return a.cx-b.cx;});var chain=[row[0]];
+    function flush(){if(chain.length>=6)chain.forEach(function(c){kill[c.id]=1;});}
+    for(var r=1;r<row.length;r++){if(row[r].x0-chain[chain.length-1].x1<=maxD*2.2)chain.push(row[r]);else{flush();chain=[row[r]];}}flush();}
+  var any=false;for(var q in kill){any=true;break;}if(!any)return;
+  for(var z=0;z<W*H;z++)if(lab[z]&&kill[lab[z]])bin[z]=0;
 }
 
 /* straighten a tilted photo: the angle where text rows + grid lines line up best */

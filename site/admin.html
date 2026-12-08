@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HJTZFWtUY5cGh78jsZfSsyDrzQAnvNbHLNMEr8nX+U8=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://ztufkilnbzumefngtgxp.supabase.co; manifest-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Aq2BGBt8uWPXU6QRV4a/XbZSPO2WHAqjoXVVAfBevJ0=' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; worker-src 'self' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com https://ztufkilnbzumefngtgxp.supabase.co; manifest-src 'self'; media-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -212,6 +212,8 @@ table.tb{width:100%;border-collapse:collapse;font-size:13px}
 .hrs input[type=time]{min-width:0;width:100%}
 .hrs .row{flex-wrap:nowrap}
 .mrow input{min-width:0}
+.mrow input.chk{border-color:#f59e0b!important;box-shadow:0 0 0 3px rgba(245,158,11,.3)!important;background:rgba(245,158,11,.1)}
+.cardscan{margin-bottom:14px}.cardscan .scanbox img{max-height:260px;object-fit:contain}
 .modal .box{overflow-x:hidden}
 .hrs{display:grid;grid-template-columns:56px 70px 1fr 1fr;gap:6px 8px;align-items:center;font-size:13px;font-weight:700}
 .hrs input[type=time]{padding:8px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--ink);font-size:12.5px}
@@ -420,6 +422,8 @@ function prepCanvas(src,doc,opts){
   for(y=0;y<H;y++){var y0=Math.max(0,y-r),y1=Math.min(H,y+r+1);for(xx=0;xx<W;xx++){var x0=Math.max(0,xx-r),x1=Math.min(W,xx+r+1);
     var s=I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0],m=s/((y1-y0)*(x1-x0)),v=g[y*W+xx];
     bin[y*W+xx]=(v<m*(opts&&opts.k||0.86)&&v<200)?1:0;}}
+  /* menu cards: erase dotted / dashed leader lines ("Veg Roll ........ ₹60"): chains of tiny blobs on one baseline */
+  if(opts&&opts.dots)killDots(bin,W,H);
   /* erase long horizontal / vertical strokes = table borders */
   /* a border is a long run of dark pixels; looking at 3 neighbouring rows/cols at once also catches slightly wavy or tilted lines */
   var minH=Math.max(90,W*0.07),minV=Math.max(70,H*0.05),kill=new Uint8Array(n),run,st,k;
@@ -432,6 +436,25 @@ function prepCanvas(src,doc,opts){
     p[i*4]=p[i*4+1]=p[i*4+2]=v2;p[i*4+3]=255;}
   x.putImageData(img,0,0);
   return c;
+}
+
+function killDots(bin,W,H){
+  var lab=new Int32Array(W*H),blobs=[],st=[],maxD=Math.max(6,Math.round(W/150));
+  for(var i0=0;i0<W*H;i0++){if(!bin[i0]||lab[i0])continue;var id=blobs.length+1,x0=1e9,y0=1e9,x1=-1,y1=-1,n=0,big=false;st.length=0;st.push(i0);lab[i0]=id;
+    while(st.length){var k=st.pop(),x=k%W,y=(k-x)/W;n++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x1-x0>maxD*1.6||y1-y0>maxD){big=true;}
+      if(x>0&&bin[k-1]&&!lab[k-1]){lab[k-1]=id;st.push(k-1);}if(x<W-1&&bin[k+1]&&!lab[k+1]){lab[k+1]=id;st.push(k+1);}
+      if(y>0&&bin[k-W]&&!lab[k-W]){lab[k-W]=id;st.push(k-W);}if(y<H-1&&bin[k+W]&&!lab[k+W]){lab[k+W]=id;st.push(k+W);}}
+    blobs.push(big?null:{x0:x0,y0:y0,x1:x1,y1:y1,cy:(y0+y1)/2,cx:(x0+x1)/2,id:id});}
+  var sm=blobs.filter(Boolean).sort(function(a,b){return a.cy-b.cy||a.cx-b.cx;}),used={},kill={};
+  /* group small blobs into rows, then into chains with regular small spacing */
+  for(var i=0;i<sm.length;i++){var b=sm[i];if(used[b.id])continue;var row=[b];used[b.id]=1;
+    for(var j=i+1;j<sm.length&&sm[j].cy-b.cy<=maxD*.6;j++){if(!used[sm[j].id]&&Math.abs(sm[j].cy-b.cy)<=maxD*.6){row.push(sm[j]);used[sm[j].id]=1;}}
+    row.sort(function(a,b){return a.cx-b.cx;});var chain=[row[0]];
+    function flush(){if(chain.length>=6)chain.forEach(function(c){kill[c.id]=1;});}
+    for(var r=1;r<row.length;r++){if(row[r].x0-chain[chain.length-1].x1<=maxD*2.2)chain.push(row[r]);else{flush();chain=[row[r]];}}flush();}
+  var any=false;for(var q in kill){any=true;break;}if(!any)return;
+  for(var z=0;z<W*H;z++)if(lab[z]&&kill[lab[z]])bin[z]=0;
 }
 
 /* straighten a tilted photo: the angle where text rows + grid lines line up best */
@@ -790,31 +813,115 @@ function parseMessMenu(raw,W,H,vocab){
 }
 
 /* store menu card: "Paneer Roll .... ₹70" lines, with category headings */
-function parseMenuCard(raw,W){
-  var words=mpWords(raw,W).sort(function(a,b){return a.cy-b.cy||a.x0-b.x0;}),lines=[];
-  words.forEach(function(w){var L=null;for(var i=lines.length-1;i>=0&&i>=lines.length-4;i--)if(Math.abs(lines[i].cy-w.cy)<Math.max(lines[i].h,w.h)*.6){L=lines[i];break;}
-    if(!L){L={cy:w.cy,h:w.h,ws:[]};lines.push(L);}L.ws.push(w);});
-  var cats=[],cur=null,started=false;
-  lines.forEach(function(l){var ws=l.ws.sort(function(a,b){return a.x0-b.x0;}),t=ws.map(function(w){return w.t;}).join(' ').replace(/\s+/g,' ').trim();
-    var m=t.match(/^(.*?[A-Za-z].*?)[\s.\-–:…_·]*(?:₹|rs\.?|inr|r5\.?|z)?\s*(\d{1,4})(?:\s*\/-|\s*\/|\.00)?\s*$/i);
-    if(/\d{5}\s?\d{5}|\+91|order|call|whats/i.test(t))return;   /* phone / contact line */
-    if(m&&+m[2]>0&&+m[2]<=5000){var price=m[2],nt=m[1].split(/\s+/);
-      /* drop rupee-sign misreads and duplicated price tokens from the end of the name: "Paneer Roll R", "Roll 80", "R60" */
-      while(nt.length>1){var last=nt[nt.length-1].replace(/[.,:]/g,'');if(/^(₹|rs|inr|r|z|%|r5|\d+|r\d+|₹\d+)$/i.test(last))nt.pop();else break;}
-      var name=nt.join(' ').replace(/[\s.\-–:…_·₹]+$/,'').trim();
-      if(name.replace(/[^A-Za-z]/g,'').length<2)return;
-      if(!cur){cur={cat:'Menu',items:[]};cats.push(cur);}started=true;
-      if(name===name.toUpperCase()&&name.length>3)name=name.toLowerCase().replace(/\b[a-z]/g,function(c){return c.toUpperCase();});
-      cur.items.push({n:name.slice(0,60),p:+m[2],v:/chicken|egg|fish|mutton|prawn|omelette/i.test(name)?false:true});return;}
-    var letters=t.replace(/[^A-Za-z ]/g,'').trim();
-    var realWord=letters.split(/\s+/).some(function(w){return w.length>=3&&/[aeiou]/i.test(w)&&new Set(w.toLowerCase()).size>2;});
-    if(realWord&&letters.length>=3&&letters.length<=28&&t.split(' ').length<=4&&!/\d/.test(t)){
-      if(cur&&!cur.items.length){cur.cat=letters;return;}
-      cur={cat:(letters===letters.toUpperCase()?letters.toLowerCase().replace(/\b[a-z]/g,function(c){return c.toUpperCase();}):letters),items:[]};cats.push(cur);}
+/* ---------- store menu card ----------
+   Works on single-column cards with dotted leaders, two-column cards, and tables with HALF / FULL (or S / M / L) price columns.
+   Price = right-most number of each dish line; the rupee sign is often misread (₹70 -> "270", "©70", "¥70"): the width
+   of the word box tells whether a rupee glyph is hiding in it. */
+var MC_CUR=/^(₹|rs\.?|inr|r5\.?|[©¥€£%=$&?¢#*~]|[zfrtx])$/i;
+function mcPrice(t){var s=String(t).replace(/^[([{]+|[)\]}.,:;]+$/g,''),pre='';
+  var m=s.match(/^(₹|rs\.?|inr|r5\.?|[©¥€£%=$&?¢#*~»«{}<>§¶]|[zfrtxZFRTX])?\s*(\d{1,4})(?:\/-?|-|\.00|\.0|\/=)?$/);
+  if(!m)m=s.match(/^(rs\.?|inr)\s*(\d{1,4})(?:\/-?|-|\.00)?$/i);
+  if(!m)return null;var v=+m[2];if(!v||v>5000)return null;return {p:v,pre:!!m[1],digits:m[2],raw:s};}
+/* a price read again from a small crop: "₹ 60", "Rs.60", "60/-"; with a rupee-style card, "260" in a crop as wide as "₹60" is 60 */
+function mcReadPrice(t,styled){var ws=String(t||'').replace(/[|]/g,' ').trim().split(/\s+/).filter(Boolean),best=null;
+  ws.forEach(function(w){var pr=mcPrice(w);if(pr)best=pr;});if(!best)return 0;var d=best.digits;
+  if(styled&&!best.pre&&d.length>=3&&/^[2347]/.test(d)&&!/(₹|rs|©|¥|€)/i.test(t))return +d.slice(1);return best.p;}
+function mcVeg(n){return /chicken|chiken|egg|omel|fish|mutton|prawn|keema|kheema|beef|pork|crab|lamb|meat|non[\s-]?veg|tuna|bacon|salami|sausage|kebab|kabab|tikka(?!.*paneer)/i.test(n)&&!/paneer|veg(?!.*non)|mushroom|gobi|aloo/i.test(n.replace(/non[\s-]?veg/i,''))?false:/chicken|egg|omel|fish|mutton|prawn|keema|beef|pork|crab|lamb|meat|non[\s-]?veg|tuna/i.test(n)?false:true;}
+function mcTitle(t){return t===t.toUpperCase()&&/[A-Z]{3}/.test(t)?t.toLowerCase().replace(/(^|[\s(\/-])([a-z])/g,function(_,a,b){return a+b.toUpperCase();}):t;}
+function parseMenuCard(raw,W,H,fullText){
+  var NOISE=/^[|\-_—–=.,:;'"`~()\[\]{}\\!*+°»«‘’“”•·]+$/;
+  var words=raw.map(function(w){return {t:String(w.t||'').trim(),x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1,c:w.c==null?90:w.c};})
+    .filter(function(w){return w.t&&!NOISE.test(w.t)&&(w.x1-w.x0)<W*.6&&(w.c>=15||/\d/.test(w.t)&&w.t.length<=6);})
+    .map(function(w){w.cx=(w.x0+w.x1)/2;w.cy=(w.y0+w.y1)/2;w.h=Math.max(1,w.y1-w.y0);w.pr=mcPrice(w.t);return w;});
+  /* junk from leader lines and smudges: very low confidence, or letter soup */
+  function junk(w){if(w.pr)return false;var t=w.t;if(w.c<35&&!/^[A-Za-z]{3,}$/.test(t))return true;if(w.c<20)return true;
+    if(/(.)\1{3,}/.test(t)||/^[^A-Za-z0-9(]+$/.test(t))return true;if(t.replace(/[A-Za-z0-9()&'.,\/-]/g,'').length>t.length*.3)return true;return false;}
+  /* lines */
+  var srt=words.slice().sort(function(a,b){return a.cy-b.cy||a.x0-b.x0;}),lines=[];
+  srt.forEach(function(w){var L=null;for(var i=lines.length-1;i>=0&&i>=lines.length-4;i--){var l=lines[i];if(Math.abs(l.cy-w.cy)<Math.max(Math.min(l.h,w.h)*.65,4)){L=l;break;}}
+    if(!L){L={cy:w.cy,h:w.h,ws:[]};lines.push(L);}L.ws.push(w);if(!w.pr&&!junk(w)&&w.c>=50)L.h=Math.max(L.h,w.h);});
+  lines.forEach(function(l){l.ws.sort(function(a,b){return a.x0-b.x0;});
+    /* the two OCR passes can both keep the same word: drop repeats that overlap */
+    l.ws=l.ws.filter(function(w,i){var p=l.ws[i-1];return !(p&&p.t.toLowerCase()===w.t.toLowerCase()&&w.x0<p.x1);});});
+  /* the right-most price-like word of each line, then the columns those prices line up in */
+  var P=[];lines.forEach(function(l){l.ws.forEach(function(w){if(w.pr&&!/^\d{5,}/.test(w.t))P.push(w);});});
+  if(!P.length)return {error:'No prices found. Make sure prices are visible (like “Paneer Roll ₹70”).'};
+  var hs=lines.map(function(l){return l.h;}).sort(function(a,b){return a-b;}),medH=hs[Math.floor(hs.length/2)]||20;
+  var tol=Math.max(medH*2.2,W*.035),cl=[];
+  P.slice().sort(function(a,b){return a.x1-b.x1;}).forEach(function(w){var c=cl[cl.length-1];if(c&&w.x1-c.x1s[c.x1s.length-1]<=tol){c.ws.push(w);c.x1s.push(w.x1);}else cl.push({ws:[w],x1s:[w.x1]});});
+  cl.forEach(function(c){c.x1=c.x1s[Math.floor(c.x1s.length/2)];c.x0=Math.min.apply(null,c.ws.map(function(w){return w.x0;}));c.lines=0;});
+  /* a real price column is long and neatly right-aligned; numbers inside dish names ("Paneer 65", "250 ml") are scattered */
+  var maxN=Math.max.apply(null,cl.map(function(c){return c.ws.length;}));cl=cl.filter(function(c){return c.ws.length>=Math.max(2,maxN*.3);});
+  P=[];cl.forEach(function(c){P=P.concat(c.ws);});
+  if(!cl.length)return {error:'No prices found. Make sure prices are visible (like “Paneer Roll ₹70”).'};
+  /* rupee hidden in a word box: estimate glyph width from boxes with an explicit symbol (or from the widest per-digit boxes) */
+  var gl=P.filter(function(w){return w.pr.pre;}).map(function(w){return (w.x1-w.x0)/w.pr.raw.replace(/\s/g,'').length;});
+  var dg=P.filter(function(w){return !w.pr.pre;}).map(function(w){return (w.x1-w.x0)/w.pr.digits.length;}).sort(function(a,b){return a-b;});
+  if(!gl.length&&dg.length)gl=dg.slice(0,Math.max(1,Math.ceil(dg.length/2)));gl.sort(function(a,b){return a-b;});var g=gl.length?gl[Math.floor(gl.length/2)]:medH*.55;
+  var styled=P.filter(function(w){return w.pr.pre||(w.x1-w.x0)/w.pr.digits.length>g*1.25;}).length>=P.length*.4;
+  P.forEach(function(w){var pr=w.pr,d=pr.digits;
+    if(styled&&!pr.pre&&d.length>=3&&/^[2347]/.test(d)&&Math.abs((w.x1-w.x0)/d.length-g)<g*.22){
+      /* as wide as the other "₹ + digits" boxes, not one glyph wider: the first "digit" is the rupee sign */
+      var same=P.filter(function(o){return o!==w&&Math.abs((o.x1-o.x0)-(w.x1-w.x0))<g*.5;}),narrowerDigits=same.filter(function(o){return o.pr.digits.length===d.length-1;}).length,sameDigits=same.filter(function(o){return o.pr.digits.length===d.length&&!/^[2347]/.test(o.pr.digits);}).length;
+      if(narrowerDigits>=sameDigits){pr.p=+d.slice(1);pr.fixed=true;}}});
+  /* regions: two price columns with dish names between them = a two-column card; with nothing between = HALF/FULL style price columns */
+  cl.sort(function(a,b){return a.x1-b.x1;});var regions=[],cur={x0:0,cols:[cl[0]]};
+  for(var ci=1;ci<cl.length;ci++){var A=cl[ci-1],B=cl[ci];
+    var between=words.filter(function(w){return !w.pr&&!junk(w)&&w.c>=55&&w.x0>A.x1+medH*.5&&w.x1<B.x0-medH*.3&&/[A-Za-z]{3}/.test(w.t);}).length;
+    if(between>=2){cur.x1=A.x1+medH;regions.push(cur);cur={x0:A.x1+medH,cols:[B]};}else cur.cols.push(B);}
+  cur.x1=W+1;regions.push(cur);
+  /* text height of dish lines, to tell headings (bigger or ALL CAPS) from dishes whose price wasn't read */
+  var ih=[],caps=0,nItems=0;lines.forEach(function(l){var pw=l.ws.filter(function(w){return w.pr&&P.indexOf(w)>=0;});if(!pw.length)return;
+    var nw=l.ws.filter(function(w){return !w.pr&&!junk(w)&&w.c>=60&&/[A-Za-z]{2}/.test(w.t);});if(!nw.length)return;nItems++;
+    ih.push(nw.map(function(w){return w.h;}).sort(function(a,b){return a-b;})[Math.floor(nw.length/2)]);var tx=nw.map(function(w){return w.t;}).join('');if(tx===tx.toUpperCase())caps++;});
+  ih.sort(function(a,b){return a-b;});var itemH=ih.length?ih[Math.floor(ih.length/2)]:medH,itemsCaps=caps>nItems*.5;
+  var cats=[],count=0,need=0;
+  regions.forEach(function(R){
+    var colX=R.cols.map(function(c){return c.x1;}),firstPX=Math.min.apply(null,R.cols.map(function(c){return c.x0;}));
+    function colOf(w){for(var i=0;i<colX.length;i++)if(Math.abs(w.x1-colX[i])<=tol)return i;return -1;}
+    var labels=R.cols.map(function(){return '';}),curCat=null,started=false;
+    lines.forEach(function(l){
+      var ws=l.ws.filter(function(w){return w.cx>=R.x0&&w.cx<R.x1;});if(!ws.length)return;
+      var t=ws.map(function(w){return w.t;}).join(' ');
+      if(/\d{5}\s?\d{5}|\+91|whats ?app|call|order|phone|mob(ile)?\b|timing|open\s|closed|gst|www\.|@/i.test(t)&&!ws.some(function(w){return w.pr&&colOf(w)>=0;}))return;
+      var prices=[];ws.forEach(function(w){if(w.pr&&!(w.pr.digits.length>=5)){var k=colOf(w);if(k>=0&&w.x0>=firstPX-medH*3)prices[k]=w;}});
+      var nameWs=ws.filter(function(w){return w.x1<=firstPX+medH*.5&&prices.indexOf(w)<0;});
+      if(prices.filter(Boolean).length){
+        /* dish name: words from the left until a wide gap or junk (leader dots) */
+        var nm=[];for(var i=0;i<nameWs.length;i++){var w=nameWs[i],pv=nm[nm.length-1];
+          if(junk(w))break;if(pv&&w.x0-pv.x1>Math.max(w.h,pv.h)*2.2)break;if(w.pr&&MC_CUR.test(w.t))break;nm.push(w);}
+        while(nm.length&&(MC_CUR.test(nm[nm.length-1].t)||/^[^A-Za-z0-9(]+$/.test(nm[nm.length-1].t)||(nm[nm.length-1].c<45&&nm[nm.length-1].t.length<=2)))nm.pop();
+        var name=nm.map(function(w){return w.t;}).join(' ').replace(/\s+/g,' ').replace(/[\s.\-–:…_·₹©¥€]+$/,'').replace(/^[\s.\-–:…_·•*]+/,'').trim();
+        if(name.replace(/[^A-Za-z]/g,'').length<2)return;
+        name=mcTitle(name);if(/\([^)]*$/.test(name))name+=')';
+        if(!curCat){curCat={cat:'Menu',items:[]};cats.push(curCat);}started=true;
+        prices.forEach(function(pw,k){if(!pw)return;var lab=R.cols.length>1?(labels[k]||(R.cols.length===2?['Half','Full'][k]:'Size '+(k+1))):'';
+          curCat.items.push({n:(name+(lab?' ('+lab+')':'')).slice(0,60),p:pw.pr.p,v:mcVeg(name),fixed:!!pw.pr.fixed});count++;});
+        return;}
+      /* no price: HALF / FULL labels over the price columns */
+      if(R.cols.length>1){var hit=0;ws.forEach(function(w){var k=colOf(w);if(k<0){for(var j=0;j<colX.length;j++)if(w.cx>R.cols[j].x0-medH*2&&w.cx<colX[j]+medH)k=j;}if(k>=0&&/^[A-Za-z][A-Za-z.\/]{0,9}$/.test(w.t)&&!/^(item|items|price|rate|rs|name|dish)$/i.test(w.t)){labels[k]=mcTitle(w.t.replace(/\.$/,''));hit++;}});if(hit>=2)return;}
+      /* category heading */
+      var good=nameWs.filter(function(w){return !junk(w)&&w.c>=50;}),txt=good.map(function(w){return w.t;}).join(' ').replace(/[^A-Za-z&' -]/g,' ').replace(/\s+/g,' ').trim();
+      if(!txt||txt.length<3||txt.length>30||good.length>4||good.length<nameWs.length*.6)return;
+      if(/^(item|items|menu|price|rate|name|dish|half|full)( (item|items|price|rate|half|full|name))*$/i.test(txt))return;
+      var gh=good.map(function(w){return w.h;}).sort(function(a,b){return a-b;})[Math.floor(good.length/2)];
+      var looksHeading=(txt===txt.toUpperCase()&&!itemsCaps)||gh>=itemH*1.3||!started;
+      if(!looksHeading&&started&&curCat&&good.length<=6){
+        /* a dish whose price wasn't read: keep it, and say where its price should be so the app can look again */
+        var bx=R.cols.map(function(c){return [Math.max(R.x0,c.x0-medH*2.5),l.cy-l.h*.9,Math.min(R.x1,c.x1+medH*1.2),l.cy+l.h*.9];});
+        var nm2=mcTitle(good.map(function(w){return w.t;}).join(' ').replace(/[\s.\-–:…_·₹©¥€]+$/,''));
+        R.cols.forEach(function(c,k){var lab=R.cols.length>1?(labels[k]||(R.cols.length===2?['Half','Full'][k]:'Size '+(k+1))):'';
+          curCat.items.push({n:(nm2+(lab?' ('+lab+')':'')).slice(0,60),p:0,v:mcVeg(nm2),need:true,box:bx[k]});count++;need++;});
+        return;}
+      var heading={cat:mcTitle(txt),items:[]};
+      if(curCat&&!curCat.items.length){curCat.cat=heading.cat;return;}
+      curCat=heading;cats.push(curCat);});
   });
   cats=cats.filter(function(c){return c.items.length;});
-  if(!cats.length)return {error:'No items with prices found. Make sure prices are visible (like “Paneer Roll ₹70”).'};
-  return {cats:cats,count:cats.reduce(function(s,c){return s+c.items.length;},0)};
+  /* same heading in two regions (rare): keep separate; drop exact duplicate items */
+  cats.forEach(function(c){var seen={};c.items=c.items.filter(function(it){var k=it.n.toLowerCase()+'|'+it.p;if(seen[k])return false;seen[k]=1;return true;});});
+  if(!cats.length)return {error:'No dishes with prices found. Try a straighter, closer photo with the prices visible.'};
+  return {cats:cats,need:need,styled:styled,count:cats.reduce(function(s,c){return s+c.items.length;},0),fixed:cats.reduce(function(s,c){return s+c.items.filter(function(i){return i.fixed;}).length;},0)};
 }
 
 
@@ -953,10 +1060,16 @@ function fileToCanvas(file){
   if(file.type==='application/pdf'||/\.pdf$/i.test(file.name))return loadScript(SCAN.pdfjs,SCAN.pdfSri).then(function(){pdfjsLib.GlobalWorkerOptions.workerSrc=SCAN.pdfWorker;return file.arrayBuffer();})
     .then(function(b){return pdfjsLib.getDocument({data:b}).promise;}).then(function(p){return p.getPage(1);}).then(function(pg){var v0=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,2600/v0.width)}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);return pg.render({canvasContext:x,viewport:vp}).promise.then(function(){return {canvas:c,url:c.toDataURL('image/jpeg',.7)};});});
   return new Promise(function(res,rej){var url=URL.createObjectURL(file),img=new Image();img.onload=function(){var s=Math.min(1,3600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);res({canvas:c,url:url});};img.onerror=function(){rej(new Error('image'));};img.src=url;});}
-function ocr(canvas,onProg,target){var prepped=prepCanvas(canvas,document,{target:target||3000}),pass=0,all=[],text='';
+function ocr(canvas,onProg,target,opts){opts=opts||{};var prepped=prepCanvas(canvas,document,{target:target||3000,dots:!!opts.dots}),pass=0,all=[],text='';
   return loadScript(SCAN.tesseract,SCAN.sri).then(function(){return Tesseract.createWorker('eng',1,Object.assign({logger:function(m){if(m.status==='recognizing text'&&onProg)onProg(Math.round((pass+m.progress)/2*100));}},SCAN.workerOpts));})
     .then(function(w){function one(psm){return w.setParameters({tessedit_pageseg_mode:psm}).then(function(){return w.recognize(prepped);}).then(function(r){text+='\n'+r.data.text;all.push((r.data.words||[]).map(function(x){return {t:x.text,x0:x.bbox.x0,y0:x.bbox.y0,x1:x.bbox.x1,y1:x.bbox.y1,c:x.confidence};}));pass++;});}
-      return one('11').then(function(){return one('6');}).then(function(){w.terminate();return {words:mergeWords(all[0],all[1]),W:prepped.width,H:prepped.height,text:text};});});}
+      return one('11').then(function(){return one('6');}).then(function(){var out={words:mergeWords(all[0],all[1]),W:prepped.width,H:prepped.height,text:text};
+        /* keep the reader open to look at single spots again (prices it missed), on the original picture in the same geometry */
+        if(opts.keep){out.worker=w;out.plain=prepCanvas(canvas,document,{target:target||3000,mode:'plain'});}else w.terminate();return out;});});}
+/* read one small area again (a price the first pass missed) */
+function rereadBox(o,b){var x0=Math.max(0,Math.floor(b[0])),y0=Math.max(0,Math.floor(b[1])),w=Math.min(o.plain.width,Math.ceil(b[2]))-x0,h=Math.min(o.plain.height,Math.ceil(b[3]))-y0;
+  if(w<6||h<6)return Promise.resolve('');var s=Math.max(1,Math.min(3,90/h)),c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(o.plain,x0,y0,w,h,0,0,c.width,c.height);
+  return o.worker.setParameters({tessedit_pageseg_mode:'7'}).then(function(){return o.worker.recognize(c);}).then(function(r){return String(r.data.text||'');});}
 function scanModal(title,url){modal('<h2>'+esc(title)+'</h2><p class="muted">Reading the picture on this device. Usually 5–15 seconds.</p><div class="scanbox"><img src="'+esc(url)+'" alt=""><div class="beam"></div></div><div class="muted" id="scPct">Preparing…</div><div class="pbar"><i id="scBar"></i></div>');}
 function scanProg(p){var b=$('scBar'),t=$('scPct');if(b)b.style.width=p+'%';if(t)t.textContent='Reading text… '+p+'%';}
 
@@ -1198,8 +1311,9 @@ function renderStoreForm(){var row=S.editing,d=row.data,ph=safePhoto(d.photo);
     var c=e.target.closest('[data-closed]');if(c){collectStore();var k=c.dataset.closed;d.hours[k]=d.hours[k].length?[]:[['10:00','22:00']];renderStoreForm();}
     if(e.target.closest('#fLive,#fFeat')){var g=e.target.closest('.tg');g.setAttribute('aria-pressed',g.getAttribute('aria-pressed')!=='true');}});}
 function renderMenuEditor(){var d=S.editing.data;$('fMenu').innerHTML=d.menu.map(function(c,ci){return '<div class="mcat"><div class="row"><input class="in" data-cat="'+ci+'" value="'+esc(c.cat)+'" maxlength="30" style="flex:1"><button class="btn sm danger" data-rmcat="'+ci+'">Remove</button></div>'
-    +(c.items||[]).map(function(it,ii){return '<div class="mrow"><input data-n="'+ci+'|'+ii+'" value="'+esc(it.n)+'" placeholder="Item name" maxlength="60"><input data-p="'+ci+'|'+ii+'" value="'+(it.p||'')+'" inputmode="numeric" placeholder="₹" maxlength="5"><button class="mini'+(it.v===false?' nv':'')+'" data-v="'+ci+'|'+ii+'" aria-pressed="true">'+(it.v===false?'🔴 Non-veg':it.v===true?'🟢 Veg':'– n/a')+'</button><button class="mini" data-hot="'+ci+'|'+ii+'" aria-pressed="'+!!it.hot+'">🔥</button><button class="mini" data-rm="'+ci+'|'+ii+'">✕</button></div>';}).join('')
+    +(c.items||[]).map(function(it,ii){return '<div class="mrow"><input data-n="'+ci+'|'+ii+'" value="'+esc(it.n)+'" placeholder="Item name" maxlength="60"><input data-p="'+ci+'|'+ii+'" value="'+(it.p||'')+'" inputmode="numeric" placeholder="₹" maxlength="5"'+(it.chk?' class="chk" title="Check this price"':'')+'><button class="mini'+(it.v===false?' nv':'')+'" data-v="'+ci+'|'+ii+'" aria-pressed="true">'+(it.v===false?'🔴 Non-veg':it.v===true?'🟢 Veg':'– n/a')+'</button><button class="mini" data-hot="'+ci+'|'+ii+'" aria-pressed="'+!!it.hot+'">🔥</button><button class="mini" data-rm="'+ci+'|'+ii+'">✕</button></div>';}).join('')
     +'<button class="btn sm" data-add="'+ci+'" style="margin-top:8px">＋ Item</button></div>';}).join('')||'<p class="muted">No menu yet.</p>';
+  $('fMenu').oninput=function(e){var t=e.target;if(t.classList&&t.classList.contains('chk')){t.classList.remove('chk');var q=(t.dataset.p||'').split('|'),it=d.menu[+q[0]]&&d.menu[+q[0]].items[+q[1]];if(it)it.chk=false;}};
   $('fMenu').onclick=function(e){var b=e.target.closest('[data-add],[data-rm],[data-rmcat],[data-v],[data-hot]');if(!b)return;collectStore();var p;
     if(b.dataset.add!=null)d.menu[+b.dataset.add].items.push({n:'',p:0,v:true});
     else if(b.dataset.rmcat!=null)d.menu.splice(+b.dataset.rmcat,1);
@@ -1234,13 +1348,23 @@ $('filePhoto').addEventListener('change',function(){var f=this.files&&this.files
     return new Promise(function(r){o.toBlob(r,'image/jpeg',.82);});})
   .then(function(blob){toast('Uploading photo…');return API.uploadPhoto(blob,S.editing.id||slug(S.editing.data.name));})
   .then(function(url){S.editing.data.photo=url;renderStoreForm();toast('Photo added');}).catch(function(e){toast('Photo upload failed: '+e.message);});});
-$('fileCard').addEventListener('change',function(){var f=this.files&&this.files[0];if(!f)return;var keep=$('modal').innerHTML,d=S.editing.data,row=S.editing;
-  fileToCanvas(f).then(function(fc){var holder=$('sf');holder.insertAdjacentHTML('afterbegin','<div id="cardScan"><div class="scanbox"><img src="'+esc(fc.url)+'" alt=""><div class="beam"></div></div><div class="muted" id="scPct">Reading…</div><div class="pbar"><i id="scBar"></i></div></div>');
-    return ocr(fc.canvas,scanProg,2400).then(function(o){return parseMenuCard(o.words,o.W);});})
-  .then(function(r){var cs=$('cardScan');if(cs)cs.remove();if(r.error){toast(r.error);return;}
-    var had=d.menu.some(function(c){return c.items.length;});d.menu=(had?d.menu:[]).concat(r.cats.map(function(c){return {cat:clampStr(c.cat,30),items:c.items.map(function(it){return {n:clampStr(it.n,60),p:it.p,v:it.v};})};}));
-    renderMenuEditor();toast('Added '+r.count+' items from the menu card. Check names & prices.');})
-  .catch(function(){var cs=$('cardScan');if(cs)cs.remove();toast('Could not read that picture.');});});
+$('fileCard').addEventListener('change',function(){var f=this.files&&this.files[0];if(!f)return;if(f.size>25e6){toast('That file is too large');return;}collectStore();var d=S.editing.data,oc=null;
+  fileToCanvas(f).then(function(fc){var holder=$('sf');var old=$('cardScan');if(old)old.remove();
+    holder.insertAdjacentHTML('afterbegin','<div id="cardScan" class="cardscan"><div class="scanbox"><img src="'+esc(fc.url)+'" alt=""><div class="beam"></div></div><div class="muted" id="scPct">Reading the menu card…</div><div class="pbar"><i id="scBar"></i></div></div>');
+    holder.scrollIntoView&&holder.scrollIntoView({block:'start',behavior:'smooth'});
+    return ocr(fc.canvas,scanProg,2400,{dots:true,keep:true}).then(function(o){oc=o;var r=parseMenuCard(o.words,o.W,o.H,o.text);if(r.error||!r.need)return r;
+      /* prices the first pass missed: look at each one again */
+      var todo=[];r.cats.forEach(function(c){c.items.forEach(function(it){if(it.need&&it.box)todo.push(it);});});var t=$('scPct');if(t)t.textContent='Checking '+todo.length+' price'+(todo.length>1?'s':'')+' again…';
+      return todo.reduce(function(pr,it){return pr.then(function(){return rereadBox(o,it.box).then(function(txt){var p=mcReadPrice(txt,r.styled);if(p){it.p=p;it.need=false;it.chk=true;}});});},Promise.resolve()).then(function(){return r;});});})
+  .then(function(r){if(oc&&oc.worker)try{oc.worker.terminate();}catch(e){}var cs=$('cardScan');if(cs)cs.remove();if(r.error){toast(r.error);return;}
+    var had=d.menu.some(function(c){return c.items.length;}),miss=0,chk=0;
+    var add=r.cats.map(function(c){return {cat:clampStr(c.cat,30),items:c.items.map(function(it){if(!it.p)miss++;else if(it.chk||it.fixed)chk++;var o={n:clampStr(it.n,60),p:it.p||0,v:it.v};if(!it.p||it.chk||it.fixed)o.chk=true;return o;})};});
+    /* a category that already exists gets the new dishes; the same dish is updated, not duplicated */
+    if(!had)d.menu=add;else add.forEach(function(c){var ex=d.menu.filter(function(m){return m.cat.toLowerCase()===c.cat.toLowerCase();})[0];if(!ex){d.menu.push(c);return;}
+      c.items.forEach(function(it){var same=ex.items.filter(function(e){return e.n.toLowerCase()===it.n.toLowerCase();})[0];if(same){same.p=it.p||same.p;same.chk=it.chk;}else ex.items.push(it);});});
+    renderMenuEditor();var fm=$('fMenu');if(fm&&fm.scrollIntoView)fm.scrollIntoView({block:'start',behavior:'smooth'});
+    toast('Added '+r.count+' dishes in '+r.cats.length+' categor'+(r.cats.length>1?'ies':'y')+'. '+(miss?miss+' price'+(miss>1?'s':'')+' missing, ':'')+(chk?chk+' hard to read: ':'')+(miss||chk?'check the amber ones, then Save store.':'Check them, then Save store.'));})
+  .catch(function(e){if(oc&&oc.worker)try{oc.worker.terminate();}catch(_){}var cs=$('cardScan');if(cs)cs.remove();toast(navigator.onLine===false?'You seem offline: the reader needs internet the first time.':'Could not read that picture. Try a straight, well-lit photo of the card.');});});
 
 /* ================= ANNOUNCEMENTS ================= */
 function viewNotices(){$('main').innerHTML=head('Announcements','Post a notice that appears at the top of every student’s app.')
