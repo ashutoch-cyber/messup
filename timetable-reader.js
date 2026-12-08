@@ -8,6 +8,7 @@ function prepCanvas(src,doc,opts){
   var ang=estimateSkew(src,doc);
   var x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,W,H);
   x.save();x.translate(W/2,H/2);x.rotate(-ang);x.drawImage(src,-W/2,-H/2,W,H);x.restore();
+  if(opts&&opts.mode==='plain')return c;
   var img=x.getImageData(0,0,W,H),p=img.data,n=W*H,g=new Uint8Array(n),i,y,xx;
   for(i=0;i<n;i++)g[i]=(p[i*4]*299+p[i*4+1]*587+p[i*4+2]*114)/1000;
   /* light text on a dark background (menu boards, dark screenshots): flip it */
@@ -47,11 +48,12 @@ function estimateSkew(src,doc){
   return Math.abs(best)<0.0035?0:best;
 }
 
-function parseTimetable(rawWords,W,H,fullText){
+function parseTimetable(rawWords,W,H,fullText,opt){
+  opt=opt||{};var FIXT=opt.fix||{},recheck=[];
   var DAYS={sun:0,mon:1,tue:2,wed:3,thu:4,fri:5,sat:6},FULL=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
-  var NOISE=/^[|\-_—–=.,:;'"`~()\[\]{}\/\\!*+°»«]+$/;
+  var NOISE=/^[|\-_—–=.,:;'"`~()\[\]{}\/\\!*+°»«]+$|^[xX×✗✕*]{1,4}[.,]?$|^(nil|na|n\/a|none|free)$/i;
   var words=rawWords.map(function(w){return {t:String(w.t||'').trim(),x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1,c:w.c==null?90:w.c};})
-    .filter(function(w){return w.t&&!NOISE.test(w.t)&&w.c>=15&&(w.x1-w.x0)<W*.5&&!/^[A-Za-z]$/.test(w.t);});
+    .filter(function(w){return w.t&&!NOISE.test(w.t)&&(w.c>=15||/\d\s*[.:]\s*[0-9SOo]{2}/.test(w.t)||/^[A-Za-z0-9]{1,8}$/.test(w.t))&&(w.x1-w.x0)<W*.5&&!/^[A-Za-z]$/.test(w.t);});
   function geo(w){w.cx=(w.x0+w.x1)/2;w.cy=(w.y0+w.y1)/2;w.h=Math.max(1,w.y1-w.y0);return w;}
   words.forEach(geo);
   function lev(a,b){var d=[],i,j;for(i=0;i<=a.length;i++){d[i]=[i];}for(j=0;j<=b.length;j++)d[0][j]=j;for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
@@ -87,7 +89,8 @@ function parseTimetable(rawWords,W,H,fullText){
     l.ws.forEach(function(w){if(cur&&w.x0-cur.x1<Math.max(w.h,cur.h)*1.0){cur.t+=' '+w.t;cur.x1=Math.max(cur.x1,w.x1);cur.y0=Math.min(cur.y0,w.y0);cur.y1=Math.max(cur.y1,w.y1);cur.ws.push(w);}
       else{cur={t:w.t,x0:w.x0,y0:w.y0,x1:w.x1,y1:w.y1,h:w.h,ws:[w]};phrases.push(cur);}});});
   var TIME_RX=/(\d{1,2})\s*[:.]\s*(\d{2})\s*(am|pm|a\.m\.?|p\.m\.?)?/gi;
-  function timesIn(t){var out=[],m;TIME_RX.lastIndex=0;while((m=TIME_RX.exec(t))){var h=+m[1],mi=+m[2];if(h>23||mi>59)continue;
+  function timesIn(t){t=String(t).replace(/([0-9SOoIl]{1,2})\s*([:.])\s*([0-9SOoIl]{2})[0-9SOo]?(?=\s*(?:am|pm|a\.m|p\.m|noon|[-–]|$|\s))/gi,function(m0,a,sep,b){if(!/\d/.test(a+b))return m0;var f=function(z){return z.replace(/[Ss]/g,'5').replace(/[Oo]/g,'0').replace(/[Il]/g,'1');};return f(a)+sep+f(b);});
+    var out=[],m;TIME_RX.lastIndex=0;while((m=TIME_RX.exec(t))){var h=+m[1],mi=+m[2];if(h>23||mi>59)continue;
       var ap=(m[3]||'').toLowerCase().replace(/\./g,'');if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;out.push({h:h,m:mi,ap:!!ap});}
     if(!out.length){var r=t.replace(/\s/g,'').match(/^(\d{1,2})(am|pm)?[-–]+(\d{1,2})(am|pm)?$/i);if(r&&+r[1]<=12&&+r[3]<=12)out=[{h:+r[1]+(r[2]&&/pm/i.test(r[2])&&+r[1]<12?12:0),m:0,ap:!!r[2]},{h:+r[3]+(r[4]&&/pm/i.test(r[4])&&+r[3]<12?12:0),m:0,ap:!!r[4]}];}
     return out;}
@@ -122,9 +125,18 @@ function parseTimetable(rawWords,W,H,fullText){
   if(tp.length){
     var groups=[];tp.forEach(function(p){var g=null;for(var i=0;i<groups.length;i++)if(Math.abs(groups[i].cy-p.cy)<Math.max(p.h*2.5,transpose?WW*.05:0)){g=groups[i];break;}if(!g){g={cy:p.cy,ps:[]};groups.push(g);}g.ps.push(p);});
     groups.sort(function(a,b){return b.ps.length-a.ps.length;});
-    var hdr=groups[0].ps.slice().sort(function(a,b){return a.cx-b.cx;}),merged=[];
-    hdr.forEach(function(p){var m=merged[merged.length-1];if(m&&m.times.length===1&&p.x0-m.x1<p.h*3){m.times=m.times.concat(p.times);m.x1=p.x1;m.cx=(m.x0+m.x1)/2;m.y1=Math.max(m.y1,p.y1);}else merged.push({x0:p.x0,x1:p.x1,cx:p.cx,y1:p.y1,times:p.times.slice()});});
-    cols=merged.map(function(m){return {cx:m.cx,x0:m.x0,x1:m.x1,s:toMin(m.times[0]),e:m.times[1]?toMin(m.times[1]):null,y1:m.y1};});
+    var g0=groups[0],gy0=Math.min.apply(null,g0.ps.map(function(p){return p.y0;})),gy1=Math.max.apply(null,g0.ps.map(function(p){return p.y1;})),gh=Math.max.apply(null,g0.ps.map(function(p){return p.h;}));
+    /* a header cell can wrap onto two lines ("8.00AM-" over "9.00AM"): take every time phrase in the header band */
+    var hdr=tp.filter(function(p){return p.y1>=gy0-gh*2.2&&p.y0<=gy1+gh*2.2;}).sort(function(a,b){return a.x0-b.x0;}),merged=[];
+    hdr.forEach(function(p){var m=null;for(var i=merged.length-1;i>=0&&i>=merged.length-3;i--){var c=merged[i],ov=Math.min(c.x1,p.x1)-Math.max(c.x0,p.x0);if(ov>Math.min(c.x1-c.x0,p.x1-p.x0)*.3){m=c;break;}}
+      if(m){m.ps.push(p);m.x0=Math.min(m.x0,p.x0);m.x1=Math.max(m.x1,p.x1);m.y1=Math.max(m.y1,p.y1);}else merged.push({x0:p.x0,x1:p.x1,y1:p.y1,ps:[p]});});
+    /* one time each on separate cells next to each other (start | end) */
+    merged.forEach(function(m){m.ps.sort(function(a,b){return Math.abs(a.cy-b.cy)>Math.min(a.h,b.h)*.6?a.cy-b.cy:a.x0-b.x0;});m.times=[];m.ps.forEach(function(p){m.times=m.times.concat(p.times);});m.cx=(m.x0+m.x1)/2;});
+    for(var mi2=merged.length-1;mi2>0;mi2--){var M1=merged[mi2-1],M2=merged[mi2];if(M1.times.length===1&&M2.times.length===1&&M2.x0-M1.x1<M2.ps[0].h*3&&Math.abs(M1.ps[0].cy-M2.ps[0].cy)<M2.ps[0].h){M1.times.push(M2.times[0]);M1.x1=M2.x1;M1.cx=(M1.x0+M1.x1)/2;merged.splice(mi2,1);}}
+    cols=merged.map(function(m){return {cx:m.cx,x0:m.x0,x1:m.x1,s:toMin(m.times[0]),e:m.times[1]?toMin(m.times[1]):null,y1:m.y1,one:m.times.length===1};});
+    /* a column where only one of its two times was readable: if that time is a period after the previous column's end, it is this column's end */
+    var full=cols.filter(function(c){return c.e!=null;}).map(function(c){var d=c.e-c.s;return d<0?d+720:d;}).sort(function(a,b){return a-b;}),per=full.length?full[Math.floor(full.length/2)]:0;
+    for(var oi=1;oi<cols.length;oi++){var oc=cols[oi],op=cols[oi-1];if(!oc.one||!per||op.e==null)continue;var pe=op.e,t1=oc.s;if(t1<pe)t1+=720;if(Math.abs(t1-pe-per)<=10){oc.e=t1;oc.s=pe;}}
     for(var i=1;i<cols.length;i++){if(cols[i].s<cols[i-1].s)cols[i].s+=12*60;}
     for(i=0;i<cols.length;i++){if(cols[i].e!=null&&cols[i].e<=cols[i].s)cols[i].e+=12*60;if(cols[i].e==null)cols[i].e=cols[i+1]?cols[i+1].s:cols[i].s+60;}
   }
@@ -160,17 +172,40 @@ function parseTimetable(rawWords,W,H,fullText){
     var r=s.match(/\b(?:room|rm)\.?\s*(?:no\.?)?\s*([A-Z0-9][A-Z0-9-]{0,7})\b|\b(LAB\s?-?\s?\d{1,2}[A-Z]?|LH\s?-?\s?\d{1,3}|SH\s?-?\s?\d{1,2}|[A-Z]{1,2}\s?-\s?\d{2,4}[A-Z]?|[A-Z]\d{3}[A-Z]?)\b/i);
     if(r){room=(r[1]||r[2]).replace(/\s+/g,'').toUpperCase();s=s.replace(r[0],' ');}
     var name=s.replace(/\((?:l|t|p|th|pr|lec|tut|lab)\)/ig,' ').replace(/\blab\b/ig,' ').replace(/[^A-Za-z0-9&+.' -]/g,' ').replace(/\s+/g,' ').replace(/^[-.\s]+|[-.\s]+$/g,'').trim();
-    if(name.replace(/[^A-Za-z]/g,'').length<3)name='';
+    var letters=name.replace(/[^A-Za-z]/g,'');if(letters.length<3&&!(letters.length===2&&/^[A-Z]{2}\d?$/.test(name.replace(/\s/g,''))))name='';
     if(lab&&!code&&name)name+=' Lab';
     return {code:code,room:room,lab:lab,name:name};}
   var legend={};String(fullText||'').replace(/\b([A-Za-z]{2,4})\s?-?\s?(\d{3,4}[A-Za-z]?)\s*[:=–—-]\s*([A-Za-z][A-Za-z &/.'()+-]{2,60}?)\s*(?=[·•,;|\n]|\b[A-Za-z]{2,4}\s?-?\s?\d{3,4}[A-Za-z]?\s*[:=–—-]|$)/g,function(_,a,b,n){var nm=n.replace(/[\s.\-–—]+$/,'').trim();if(nm.length>2&&!STOP.test(a))legend[(a+b).toUpperCase()]=nm;return _;});
 
+  var LG=parseLegend(fullText);
+  function snapCell(info){
+    if(!LG.length)return info;
+    var m=matchLegend(info.raw,LG,!!info.code);if(!m)return info;var best=m.e,bd=m.d,bv=m.v;
+    info.code=best.code;info.legend=best;info.key=best.code+(info.lab?'-LAB':'');if(bv&&!/\d{3}/.test(bv))VOTE[best.code+'|'+bv]=(VOTE[best.code+'|'+bv]||0)+(bd<1?1:.3);return info;}
+  var VOTE={};
+  /* the name students know: the abbreviation the timetable itself uses most (CN, not CNC) */
+  function knownAs(e){var b='',n=0;e.abbr.forEach(function(v){var k=VOTE[e.code+'|'+v]||0;if(k>n){n=k;b=v;}});return b;}
   var subjects={},slots=[],order=0;
   A.forEach(function(a,r){
     var row=[];
     for(var c=0;c<cols.length;c++){var cl=cells[r+'_'+c];var t=cl?cellText(cl.ps):'';
-      if(!t||BREAK.test(t.replace(/[^A-Za-z-]/g,''))||t.replace(/[^A-Za-z0-9]/g,'').length<2){row.push(null);continue;}
-      var info=readCell(t);info.raw=t;info.key=info.code||info.name.toLowerCase();info.c0=cl.cMin;info.c1=cl.cMax;row.push(info);}
+      if(!t||BREAK.test(t.replace(/[^A-Za-z-]/g,''))||t.replace(/[^A-Za-z0-9]/g,'').length<2){
+        /* unreadable smudge ("[£7"): with a course list to check against, give it a second look */
+        if(t&&LG.length&&!FIXT[r+'_'+c]&&t.replace(/\s/g,'').length>=2&&!BREAK.test(t.replace(/[^A-Za-z-]/g,''))){var sb=[1e9,1e9,-1e9,-1e9];cl.ps.forEach(function(p){var o=p.o;sb[0]=Math.min(sb[0],o.x0);sb[1]=Math.min(sb[1],o.y0);sb[2]=Math.max(sb[2],o.x1);sb[3]=Math.max(sb[3],o.y1);});recheck.push({k:r+'_'+c,box:sb});}
+        if(!FIXT[r+'_'+c]){row.push(null);continue;}t=FIXT[r+'_'+c];if(t.replace(/[^A-Za-z0-9]/g,'').length<2){row.push({key:'?',unclear:true,name:'',raw:t,room:'',lab:false,c0:cl.cMin,c1:cl.cMax});continue;}}
+      var t0=t;if(FIXT[r+'_'+c]&&!/\(\s*[A-Z]?-?\d/.test(FIXT[r+'_'+c])){var rm=t.match(/\([^)]*\d[^)]*\)/);t=FIXT[r+'_'+c]+(rm&&FIXT[r+'_'+c].indexOf(rm[0])<0?' '+rm[0]:'')+(/\blab\b/i.test(t)&&!/\blab\b/i.test(FIXT[r+'_'+c])?' LAB':'');}
+      var info=readCell(t);info.raw=t;info.key=info.code||info.name.toLowerCase();snapCell(info);
+      if(t!==t0){var info0=readCell(t0);info0.raw=t0;info0.key=info0.code||info0.name.toLowerCase();snapCell(info0);if(!info.legend||info0.legend)info=info0;}
+      info.c0=cl.cMin;info.c1=cl.cMax;
+      /* not on the course list, or read with low confidence: the app re-reads this one cell from the original picture */
+      var lowc=Math.min.apply(null,cl.ps.map(function(p){return Math.min.apply(null,p.ws.map(function(w){return w.o?w.o.c:w.c;}));}));
+      if(!FIXT[r+'_'+c]&&LG.length&&!info.legend&&(info.key||!info.room&&!info.lab&&t.replace(/\s/g,'').length>=2)&&lowc<101){var bx=[1e9,1e9,-1e9,-1e9];cl.ps.forEach(function(p){var o=p.o;bx[0]=Math.min(bx[0],o.x0);bx[1]=Math.min(bx[1],o.y0);bx[2]=Math.max(bx[2],o.x1);bx[3]=Math.max(bx[3],o.y1);});recheck.push({k:r+'_'+c,box:bx});}
+      row.push(info);}
+    /* with a course list: text that matches no course and isn't just a room or "LAB" is a class we couldn't read.
+       Keep it as its own slot for the student to pick, instead of stretching the class next to it */
+    if(LG.length)for(c=0;c<row.length;c++){var u=row[c];if(!u||u.legend)continue;
+      var junk=!u.code&&(!u.key||u.name.replace(/[^A-Za-z]/g,'').length<3);if(junk&&(u.room||u.lab)&&u.raw.replace(/\([^)]*\)|\blab\b|[^A-Za-z0-9]/gi,'').length<2)continue;
+      if(junk){u.key='?';u.unclear=true;u.name='';}}
     /* orphans (only a room / "LAB") join the neighbour they belong to */
     for(c=0;c<row.length;c++){var x=row[c];if(!x||x.key)continue;var L=row[c-1],R=row[c+1];
       var tgt=(L&&L.key)?L:(R&&R.key)?R:null;
@@ -181,26 +216,89 @@ function parseTimetable(rawWords,W,H,fullText){
       while(end+1<row.length&&row[end+1]&&(row[end+1]===cur||row[end+1].key===cur.key))end++;
       var guessed=false;
       if(end===c&&cur.lab&&c+1<row.length&&!row[c+1]&&cols[c+1].s-cols[c].e<=15){end=c+1;guessed=true;}
-      var sk=cur.key;if(!subjects[sk])subjects[sk]={key:sk,code:cur.code,name:legend[cur.code]||cur.name||cur.code,lab:cur.lab,count:0,order:order++};
+      if(cur.unclear){slots.push({day:a.day,sub:'?',start:cols[c].s,end:cols[c].e,room:cur.room,w:1,guess:true,unclear:true,raw:cur.raw});if(!subjects['?'])subjects['?']={key:'?',code:'',name:'❓ Pick a subject',lab:false,count:0,order:999};subjects['?'].count++;continue;}
+      var sk=cur.key;if(!subjects[sk])subjects[sk]={key:sk,code:cur.code,name:legend[cur.code]||cur.name||cur.code,lab:cur.lab,count:0,order:order++,leg:cur.legend||null,sure:!!cur.legend};
       subjects[sk].count++;if(cur.lab||/\blab\b/i.test(subjects[sk].name))subjects[sk].lab=true;
       slots.push({day:a.day,sub:sk,start:cols[c].s,end:cols[end].e,room:cur.room,w:end-c+1,guess:guessed,raw:cur.raw});
       c=end;}
   });
   var keys=Object.keys(subjects),remap={};
-  keys.forEach(function(k){var s=subjects[k];if(s.count>2)return;var best=null;
+  keys.forEach(function(k){var s=subjects[k];if(s.count>2||k==='?')return;var best=null;
+    if(s.sure)return;
     keys.forEach(function(k2){if(k2===k||remap[k2])return;var o=subjects[k2];if(o.count<s.count||(o.count===s.count&&o.order>s.order)||!!o.lab!==!!s.lab)return;
       var d=lev(k.toLowerCase(),k2.toLowerCase()),lim=s.code?1:(k.length>6?2:1);
       if(d<=lim&&(!best||o.count>best.count))best=o;});
     if(best){remap[k]=best.key;best.count+=s.count;delete subjects[k];}});
   slots.forEach(function(s){if(remap[s.sub])s.sub=remap[s.sub];});
+  /* scraps in a column with no real class on any day (a vertical "LUNCH", a logo) are not classes */
+  var realS=slots.filter(function(s){return s.sub!=='?';});
+  slots=slots.filter(function(s){return !(s.sub==='?'&&A.length>=4&&!realS.some(function(x){return x.start<=s.start&&x.end>s.start;}));});
+  if(subjects['?']&&!slots.some(function(s){return s.sub==='?';}))delete subjects['?'];
   /* two back-to-back slots of the same subject after remapping become one */
   slots.sort(function(a,b){return a.day-b.day||a.start-b.start;});
-  for(var z2=slots.length-1;z2>0;z2--){var A1=slots[z2-1],B1=slots[z2];if(A1.day===B1.day&&A1.sub===B1.sub&&B1.start-A1.end<=10){A1.end=B1.end;A1.w+=B1.w;A1.room=A1.room||B1.room;slots.splice(z2,1);}}
+  for(var z2=slots.length-1;z2>0;z2--){var A1=slots[z2-1],B1=slots[z2];if(A1.day===B1.day&&A1.sub===B1.sub&&A1.sub!=='?'&&B1.start-A1.end<=10){A1.end=B1.end;A1.w+=B1.w;A1.room=A1.room||B1.room;slots.splice(z2,1);}}
   var subs=Object.keys(subjects).map(function(k){return subjects[k];}).sort(function(a,b){return a.order-b.order;});
-  if(!slots.length)return {error:'empty',msg:'Found the grid but could not read any subjects in it.'};
-  return {subjects:subs,slots:slots,cols:cols.map(function(c){return [c.s,c.e];}),days:A.map(function(a){return a.day;}),transposed:transpose,legend:legend};
+  subs.forEach(function(s){if(!s.leg)return;var ab=knownAs(s.leg);
+    if(ab){s.name=ab+(s.lab?' Lab':'');s.short=s.name.slice(0,14);s.full=s.leg.name;}else{s.name=s.leg.name+(s.lab&&!/\blab\b/i.test(s.leg.name)?' Lab':'');}delete s.leg;});
+  if(!slots.length&&!recheck.length)return {error:'empty',msg:'Found the grid but could not read any subjects in it.'};
+  return {subjects:subs,slots:slots,cols:cols.map(function(c){return [c.s,c.e];}),days:A.map(function(a){return a.day;}),transposed:transpose,legend:legend,lg:LG,recheck:recheck.slice(0,14)};
 }
-if(typeof module!=='undefined')module.exports={parseTimetable:parseTimetable,prepCanvas:prepCanvas};
+function _lev(a,b){var d=[],i,j;for(i=0;i<=a.length;i++){d[i]=[i];}for(j=0;j<=b.length;j++)d[0][j]=j;for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length];}
+/* which course on the list a cell's text means: exact abbreviation or code, or one OCR slip away. null when unsure */
+function matchLegend(raw,LG,hasCode){
+  if(!LG||!LG.length)return null;var lev=_lev;
+  var toks=String(raw||'').toUpperCase().replace(/\([^)]*\d[^)]*\)/g,' ').replace(/\b(LAB|ROOM|RM|PRACTICAL|THEORY)\b/g,' ').split(/[^A-Z0-9]+/).filter(Boolean),cand=[];
+  for(var i=0;i<toks.length;i++){cand.push(toks[i]);if(toks[i+1])cand.push(toks[i]+toks[i+1]);}
+  var best=null,bd=9,tie=false,bv='',near={};
+  cand.forEach(function(t){if(t.length<2||/^\d+$/.test(t))return;LG.forEach(function(e){e.abbr.forEach(function(v){var d=lev(t,v),L=Math.max(t.length,v.length);
+    var codeLike=/\d{3}/.test(t)||/\d{3}/.test(v);if(hasCode&&!/\d{3}/.test(v))return;
+    /* course codes one digit apart are different courses (CSE3151 vs CSE3141): codes must match exactly, after fixing letter/digit slips */
+    if(codeLike){if(!(/\d{3}/.test(t)&&/\d{3}/.test(v)))return;var nz=function(z){var m=z.match(/^([A-Z0-9]{2,4}?)([0-9OIlSB]{3,4}[A-Z]?)$/);return m?m[1].replace(/0/g,'O').replace(/1/g,'I').replace(/5/g,'S').replace(/8/g,'B')+m[2].replace(/O/g,'0').replace(/[Il]/g,'1').replace(/S/g,'5').replace(/B/g,'8'):z;};d=nz(t)===nz(v)?0:9;}
+    if(!codeLike&&t.length>=3)near[e.code]=Math.min(near[e.code]==null?9:near[e.code],d);
+    var ok=d===0||(d===1&&L>=3&&t.length>=3)||(d===2&&!codeLike&&t.length>=5&&v.length>=5);if(!ok)return;
+    d+=(v===e.abbr[0]?0:.01)+(t.length<v.length?.02:0);
+    if(d<bd-1e-9){bd=d;best=e;tie=false;bv=d<1.5?v:'';}else if(Math.abs(d-bd)<1e-9&&best!==e)tie=true;});});});
+  /* two letters off on a 4+ letter abbreviation (orOS -> DPOS) only when no other course is close */
+  if(!best&&!hasCode){var ks=Object.keys(near).sort(function(a,b){return near[a]-near[b];});
+    if(ks.length&&near[ks[0]]===2&&(ks.length<2||near[ks[1]]>=3)){var e2=LG.filter(function(e){return e.code===ks[0];})[0],okLen=cand.some(function(t){return t.length>=4&&!/^\d+$/.test(t)&&e2.abbr.some(function(v){return v.length>=4&&lev(t,v)===2;});});if(okLen){best=e2;bd=2;}}}
+  if(!best||tie)return null;
+  return {e:best,d:bd,v:bv};
+}
+/* course list printed under many timetables: "CSE 3544 - PRACTICAL PROGRAMMING WITH C - CR (4) - ..." -> code, name, likely abbreviations (PPWC) */
+function parseLegend(text){
+  var out=[],seen={};
+  var parts=[];
+  String(text||'').split(/\n/).forEach(function(line){
+    /* one course per line, or several on one line ("CSE3151: DBMS · CSE3249: OS") */
+    var rx=/(?:^|[\s·•|;,.])\W{0,2}([A-Za-z]{2,4})\s?-?\s?(\d{3,4}[A-Za-z]?)\b\s*([-–—:=~]*)\s*/g,hits=[],m0;
+    while((m0=rx.exec(line))){hits.push({i:m0.index,e:rx.lastIndex,a:m0[1],b:m0[2],sep:!!m0[3]});}
+    hits.forEach(function(h,j){var nm=line.slice(h.e,j+1<hits.length?hits[j+1].i:line.length).replace(/[\s·•|;,.\-–—]+$/,'');
+      /* without a ':' or '-' after the code, only a real course title counts (two capitalised words, no room or lab number) */
+      if(!h.sep&&!/^[A-Z][A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(nm)||!h.sep&&/\b(room|rm|lab|lh|sh)\b|\d/i.test(nm))return;
+      parts.push([null,h.a,h.b,nm,h.sep]);});});
+  parts.sort(function(a,b){return (b[4]?1:0)-(a[4]?1:0);});
+  parts.forEach(function(m){
+    if(m[3].length<3||/^(LAB|LH|SH|RM|ROOM|NO|SEC|SEM)$/i.test(m[1]))return;
+    var nm=m[3].split(/\s[·•|;]\s/)[0].split(/\s[-–—~]+\s*(?=CR\b|GP\b|CREDITS?\b|L\s?-?T\s?-?P|\d+\s*[LTP]\b|\(\d)/i)[0].split(/\s*\(\d/)[0];
+    nm=nm.replace(/\s*[-–—~]+\s*(\d{1,2}|I{1,3})\s*[-–—~]+.*$/,' $1').replace(/\s*[-–—~]+\s*(\d{1,2}|I{1,3})\s*$/,' $1').replace(/[^A-Za-z0-9&:,' -]/g,' ').replace(/\s+/g,' ').replace(/[\s:,-]+$/,'').trim();
+    if(nm.replace(/[^A-Za-z]/g,'').length<4)return;
+    var code=(m[1]+m[2]).toUpperCase();if(seen[code])return;seen[code]=1;
+    var words=nm.split(/[\s:,&\/-]+/).filter(Boolean),num='';
+    if(/^(\d{1,2}|I{1,3}|IV)$/i.test(words[words.length-1])&&words.length>1)num=words.pop().toUpperCase();
+    var SW1=/^(of|to|the|and|in|for|a|an|on|at|by)$/i,SW2=/^(of|to|the|and|in|for|a|an|on|at|by|with)$/i,ab={};
+    function ini(ws){return ws.map(function(w){return w[0];}).join('').toUpperCase();}
+    var all=ini(words),v1=ini(words.filter(function(w){return !SW1.test(w);})),v2=ini(words.filter(function(w){return !SW2.test(w);}));
+    [v1,all,v2].forEach(function(v){if(v.length>=2){if(num){ab[v+num]=1;if(num==='1'||num==='I')ab[v]=1;}else ab[v]=1;}});
+    var sig=words.filter(function(w){return !SW1.test(w);});for(var k=2;k<sig.length;k++)ab[ini(sig.slice(0,k))]=1;   /* Computer Networking: Concepts -> CN */
+    ab[code]=1;
+    var title=nm.toLowerCase().replace(/(^|[\s(-])([a-z])/g,function(_,a,b){return a+b.toUpperCase();}).replace(/\b(Of|To|The|And|In|For|With|On|At|By|A|An)\b/g,function(w){return w.toLowerCase();}).replace(/^./,function(c){return c.toUpperCase();});
+    out.push({code:code,name:title,abbr:Object.keys(ab)});});
+  out=out.filter(function(e){return e.name.split(' ').length<=9;});
+  /* an abbreviation two courses share is no clue */
+  var cnt={};out.forEach(function(e){e.abbr.forEach(function(a){cnt[a]=(cnt[a]||0)+1;});});out.forEach(function(e){e.abbr=e.abbr.filter(function(a){return cnt[a]===1;});});
+  return out.filter(function(e){return e.abbr.length;});
+}
+if(typeof module!=='undefined')module.exports={parseTimetable:parseTimetable,prepCanvas:prepCanvas,parseLegend:parseLegend,matchLegend:matchLegend};
 
 /* merge two OCR passes: keep every word, and where two words overlap keep the more confident one */
 function mergeWords(a,b){
