@@ -17,11 +17,18 @@ MessUp is a fast, animated web app (installable as a PWA) that shows what's bein
 - **Classes & attendance**: timetable, mark present/absent, overall %, how many classes you can safely skip, how many you need to reach 75%. Upload a **photo of your timetable** and it fills itself in (on-device OCR).
 - **Accounts**: email sign-up/login with animations, password reset, optional Google sign-in. Each student's profile, theme, sounds, hostel, favourites and attendance are saved to **their own account** (only they can read it): signing out clears them from the phone, signing in on any phone brings them back.
 - **Avatar maker**: boy/girl styles, hair, face, extras, colours; the avatar's mood changes with the time of day.
+- **Dish of the week**: after a meal starts, rate each dish 👍 / 👎 (anonymous). The most-loved and least-liked dishes of the week show on the Today screen, ready to share.
+- **MessUp Wrapped**: an end-of-semester recap, Spotify-Wrapped style: days on MessUp, meals checked, favourite dish, attendance, longest streak, go-to store and a fun persona. Saves as a 1080×1920 story image to post on Instagram.
+- **Can I bunk?**: pick the days you want off and see every subject's attendance afterwards, with 75% warnings and whether you can still recover before the semester ends.
+- **Stores map & nearest**: a map of campus stores (open now / late night), distance and walking time from your location or hostel, directions and one-tap WhatsApp.
+- **Group order**: start a shared order for a store, send friends a link, everyone adds their own items, the delivery charge is split, friends pay you by UPI, and one combined order goes to the store on WhatsApp.
 - **Polish**: 4 themes, pull-to-refresh, live weather (rain animation when it's raining in Bhubaneswar), festival touches (Diwali, Christmas), optional tick sounds, works offline.
 
 ### For admins (`admin.html`)
 - **Mess menu from a photo**: upload a photo, screenshot or PDF of the menu; the 7-day × 4-meal table fills itself in. Review the highlighted changes, then publish to every student.
 - **Stores**: add, edit, hide or delete stores, upload photos, set hours, scan a printed menu card, and mark stores **⭐ Featured** (shown first: a paid spot).
+- **Mess feedback**: this week's and last week's 👍 / 👎 for every mess dish, with the most loved and the ones that need work.
+- **Store map pins**: paste a Google Maps link or tap "I'm at the store" so students see distance and the store on the map.
 - **Dashboard**: students today, app opens, weekly/monthly active users, sign-ups, busiest hours, hostel and device split, top searches, per-store visits / calls / WhatsApp orders / ratings, change log, CSV export.
 - **Announcements**: a banner in every student's app, for everyone or one hostel, until a date.
 - **Settings**: meal timings, girls' week rotation, your password, and admins: up to **4**, each with a username (or email) and password.

@@ -467,6 +467,7 @@ var API=LIVE?{
   saveNotice:function(n){return http('/rest/v1/announcements',{method:'POST',prefer:'return=minimal',body:[n]});},
   deleteNotice:function(id){return http('/rest/v1/announcements?id=eq.'+encodeURIComponent(id),{method:'DELETE',prefer:'return=minimal'});},
   stats:function(days){return http('/rest/v1/rpc/admin_stats',{method:'POST',body:{p_days:days}});},
+  dishWeek:function(start){return http('/rest/v1/rpc/dish_week',{method:'POST',body:start?{p_start:start}:{}});},
   listAdmins:function(){return http('/rest/v1/admins?select=user_id,email,username,name,added_at&order=added_at.asc');},
   addAdmin:function(login,pw,name){return http('/rest/v1/rpc/create_admin_account',{method:'POST',body:{p_login:login,p_password:pw,p_name:name||null}});},
   setupNeeded:function(){return http('/rest/v1/rpc/admin_setup_needed',{method:'POST',body:{},anon:true});},
@@ -654,17 +655,27 @@ function renderDash(st){
     +'<div class="card"><h3>Hostel split <small>7 days</small></h3>'+donut(st.hostel||{})+'</div>'
     +'<div class="card"><h3>Devices <small>7 days</small></h3>'+donut(st.platform||{})+'</div></div>';
   var v=st.views||{},vk=Object.keys(v).sort(function(a,b){return v[b]-v[a];}),vm=Math.max.apply(null,vk.map(function(k){return v[k];}).concat([1]));
-  var VL={today:'🍛 Mess menu',stores:'🏪 Stores tab',classes:'📚 Classes',week:'📅 Week menu',saved:'💖 Favourites',store_open:'👀 Store opened',search:'🔍 Searches',order:'🛵 Orders',rate:'⭐ Ratings',scan:'📸 Timetable scans',share:'↗ Shares',signup:'✨ Sign-ups',qr:'📷 QR scans',login:'🔑 Logins',theme:'🎨 Theme changes'};
+  var VL={wrapped:'🎁 Wrapped',dish_vote:'👍 Dish ratings',dish_week:'🏆 Dish of the week',bunk:'🏖️ Bunk planner',map:'🗺️ Stores map',group:'👥 Group orders',today:'🍛 Mess menu',stores:'🏪 Stores tab',classes:'📚 Classes',week:'📅 Week menu',saved:'💖 Favourites',store_open:'👀 Store opened',search:'🔍 Searches',order:'🛵 Orders',rate:'⭐ Ratings',scan:'📸 Timetable scans',share:'↗ Shares',signup:'✨ Sign-ups',qr:'📷 QR scans',login:'🔑 Logins',theme:'🎨 Theme changes'};
   h+='<div class="grid g2" style="margin-top:14px"><div class="card"><h3>What students use <small>7 days</small></h3>'+vk.map(function(k){return '<div class="hbar"><span>'+esc(VL[k]||k)+'</span><span class="t"><i data-w="'+(v[k]/vm*100)+'"></i></span><span>'+nf(v[k])+'</span></div>';}).join('')+'</div>'
     +'<div class="card"><h3>Top searches <small>30 days</small></h3><div class="chips">'+(st.searches||[]).map(function(s){return '<span class="chip">'+esc(s.query)+'<b>'+nf(s.people)+'</b></span>';}).join('')+'</div>'
     +'<h3 style="margin-top:20px">💰 Earning opportunities</h3><p class="muted">Stores get <b style="color:var(--ink)">'+nf((st.stores||[]).reduce(function(a,s){return a+(+s.views||0);},0))+'</b> visits and <b style="color:var(--ink)">'+nf((st.stores||[]).reduce(function(a,s){return a+(+s.orders||0)+(+s.calls||0)+(+s.whatsapp||0);},0))+'</b> calls/orders a month through MessUp. Sell <b style="color:#fcd34d">⭐ Featured</b> spots (top of the list) and share the store report below with owners as proof.</p></div></div>';
   h+='<div class="card" style="margin-top:14px"><h3>Stores performance <small>30 days · for store owners</small></h3><div class="tbl"><table class="tb"><tr><th>Store</th><th class="n">Visits</th><th class="n">People</th><th class="n">Calls</th><th class="n">WhatsApp</th><th class="n">Orders</th><th class="n">Rating</th></tr>'
     +(st.stores||[]).map(function(s){return '<tr><td>'+esc(storeName[s.store_id]||s.store_id)+'</td><td class="n">'+nf(s.views)+'</td><td class="n">'+nf(s.people)+'</td><td class="n">'+nf(s.calls)+'</td><td class="n">'+nf(s.whatsapp)+'</td><td class="n">'+nf(s.orders)+'</td><td class="n">'+(s.rating?'★ '+s.rating+' ('+s.ratings+')':'–')+'</td></tr>';}).join('')+'</table></div></div>';
   h+='<div class="card" style="margin-top:14px"><h3>Recent admin changes <small>audit log</small></h3><ul class="audit">'+((st.audit||[]).length?(st.audit||[]).map(function(a){return '<li><span>'+esc(fmtDate(a.at))+'</span><span><b>'+esc(a.email||'')+'</b> · '+esc(a.action)+' · '+esc(a.target||'')+'</span></li>';}).join(''):'<li><span>–</span><span>No changes yet.</span></li>')+'</ul></div>';
-  $('dash').innerHTML=h;
+  h+='<div class="card" style="margin-top:14px" id="dishCard"><h3>🍽️ Mess feedback <small>students’ 👍 / 👎 on mess dishes</small></h3><div class="seg" id="dwSeg" style="margin:6px 0 12px"><button data-w="0" aria-pressed="true">This week</button><button data-w="1" aria-pressed="false">Last week</button></div><div id="dishBody" class="muted">Loading…</div></div>';
+  $('dash').innerHTML=h;loadDish(0);
   setTimeout(function(){document.querySelectorAll('.hbar i').forEach(function(i){i.style.width=i.dataset.w+'%';});},80);
   countUps();bindTips();
 }
+/* mess dish votes for one week: what students loved and what needs work */
+function weekStartKey(back){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7)-7*(back||0));return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function loadDish(back){var el=$('dishBody');if(!el)return;el.innerHTML='Loading…';
+  API.dishWeek(weekStartKey(back)).then(function(r){var L=(r&&r.dishes)||[];if(!$('dishBody'))return;
+    if(!L.length){$('dishBody').innerHTML='<p class="muted">No dish ratings '+(back?'that week':'this week yet')+'. Students rate dishes from the mess menu after each meal.</p>';return;}
+    var mx=L.length;$('dishBody').innerHTML='<p class="muted" style="margin:0 0 10px">'+nf(r.voters||0)+' students rated '+L.length+' dishes · week of '+esc(r.week_start)+'</p><div class="tbl"><table class="tb"><tr><th>Dish</th><th class="n">👍</th><th class="n">👎</th><th class="n">Liked</th><th class="n">Votes</th></tr>'
+      +L.map(function(x,i){var p=Math.round(x.up/x.n*100);return '<tr><td>'+(i===0&&x.n>=3?'👑 ':i===mx-1&&x.n>=3&&mx>1?'🥄 ':'')+esc(x.dish)+'</td><td class="n">'+nf(x.up)+'</td><td class="n">'+nf(x.down)+'</td><td class="n" style="color:'+(p>=60?'var(--ok,#22c55e)':p>=40?'#f59e0b':'#ef4444')+';font-weight:800">'+p+'%</td><td class="n">'+nf(x.n)+'</td></tr>';}).join('')+'</table></div><p class="muted" style="margin-top:10px">👑 most loved · 🥄 needs work (dishes with 3+ votes). Share this with the mess team.</p>';})
+  .catch(function(e){if($('dishBody'))$('dishBody').innerHTML='<p class="muted">'+(/404|Could not find/i.test(e.message)?'Dish ratings need the latest database update (supabase/features.sql).':'Could not load: '+esc(e.message))+'</p>';});}
+document.addEventListener('click',function(e){var b=e.target.closest('#dwSeg button');if(!b)return;document.querySelectorAll('#dwSeg button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));});loadDish(+b.dataset.w);});
 function kpi(ic,k,v,d){return '<div class="card kpi"><span class="ic">'+ic+'</span><div class="k">'+k+'</div><div class="v" data-n="'+(+v||0)+'">0</div><div class="d">'+d+'</div></div>';}
 function countUps(){document.querySelectorAll('.kpi .v').forEach(function(el){var to=+el.dataset.n,t0=null;function f(ts){if(!t0)t0=ts;var k=Math.min(1,(ts-t0)/900);el.textContent=nf(Math.round(to*(1-Math.pow(1-k,3))));if(k<1)requestAnimationFrame(f);}requestAnimationFrame(f);});}
 function lineChart(d){var W=1000,H=260,P=36,mx=Math.max.apply(null,d.map(function(x){return Math.max(x.opens||0,x.dau||0);}).concat([10]));mx=Math.ceil(mx/50)*50;
@@ -771,6 +782,7 @@ function renderStoreForm(){var row=S.editing,d=row.data,ph=safePhoto(d.photo);
    +'<label class="f"><span>Phone (10 digits)</span><input id="fPhone" inputmode="numeric" maxlength="10" value="'+esc(d.phone||'')+'"></label>'
    +'<label class="f"><span>WhatsApp (for orders)</span><input id="fWa" inputmode="numeric" maxlength="10" value="'+esc(d.whatsapp||'')+'"></label>'
    +'<label class="f"><span>Location</span><input id="fLoc" maxlength="60" value="'+esc(d.location||'')+'"></label>'
+   +'<div class="f"><span>Map pin <small class="muted">so students see distance & the store on the map</small></span><div class="row" style="gap:8px;flex-wrap:wrap"><input id="fGeo" style="flex:1;min-width:180px" placeholder="Paste a Google Maps link or 20.2590, 85.7918" value="'+(Array.isArray(d.geo)?d.geo.join(', '):'')+'"><button class="btn sm" id="fGeoMe" type="button">📍 I’m at the store</button></div><div class="muted" id="fGeoMsg" style="font-size:12px;margin-top:6px">'+(Array.isArray(d.geo)?'<a href="https://www.google.com/maps?q='+d.geo.join(',')+'" target="_blank" rel="noopener">Check the pin on Google Maps ↗</a>':'Open the store in Google Maps → Share → Copy link, and paste it here.')+'</div></div>'
    +'<label class="f"><span>Delivery</span><input id="fDel" maxlength="60" value="'+esc(d.delivery||'')+'" placeholder="Delivers to hostels · ₹10"></label>'
    +'<label class="f"><span>Emoji</span><input id="fEmo" maxlength="4" value="'+esc(d.emoji||'🏪')+'"></label>'
    +'<div class="f"><span>Card colours</span><div class="row"><input type="color" id="fC1" value="'+safeColor((d.colors||[])[0],'#7c5cff')+'"><input type="color" id="fC2" value="'+safeColor((d.colors||[])[1],'#22d3ee')+'"></div></div>'
@@ -801,7 +813,7 @@ function renderMenuEditor(){var d=S.editing.data;$('fMenu').innerHTML=d.menu.map
     renderMenuEditor();};}
 function collectStore(){var row=S.editing,d=row.data;if(!$('fName'))return;
   d.name=clampStr($('fName').value,50);d.tagline=clampStr($('fTag').value,80);d.phone=$('fPhone').value.replace(/\D/g,'').slice(-10);d.whatsapp=$('fWa').value.replace(/\D/g,'').slice(-10);
-  d.location=clampStr($('fLoc').value,60);d.delivery=clampStr($('fDel').value,60);d.emoji=clampStr($('fEmo').value,4)||'🏪';d.colors=[safeColor($('fC1').value),safeColor($('fC2').value)];
+  d.location=clampStr($('fLoc').value,60);var gp=parseGeo($('fGeo')?$('fGeo').value:'');if(gp)d.geo=gp;else if($('fGeo')&&!$('fGeo').value.trim())delete d.geo;d.delivery=clampStr($('fDel').value,60);d.emoji=clampStr($('fEmo').value,4)||'🏪';d.colors=[safeColor($('fC1').value),safeColor($('fC2').value)];
   d.tags=[].map.call(document.querySelectorAll('#fTags [aria-pressed="true"]'),function(b){return b.dataset.tag;});
   row.active=$('fLive').getAttribute('aria-pressed')==='true';row.featured=$('fFeat').getAttribute('aria-pressed')==='true';
   document.querySelectorAll('[data-h]').forEach(function(inp){var p=inp.dataset.h.split('|'),k=p[0],i=+p[1],j=+p[2];if(!d.hours[k].length&&inp.value){d.hours[k]=[];}
@@ -810,6 +822,12 @@ function collectStore(){var row=S.editing,d=row.data;if(!$('fName'))return;
   document.querySelectorAll('[data-cat]').forEach(function(i){var c=d.menu[+i.dataset.cat];if(c)c.cat=clampStr(i.value,30)||'Menu';});
   document.querySelectorAll('[data-n]').forEach(function(i){var p=i.dataset.n.split('|'),it=d.menu[+p[0]]&&d.menu[+p[0]].items[+p[1]];if(it)it.n=clampStr(i.value,60);});
   document.querySelectorAll('[data-p]').forEach(function(i){var p=i.dataset.p.split('|'),it=d.menu[+p[0]]&&d.menu[+p[0]].items[+p[1]];if(it)it.p=Math.max(0,Math.min(5000,parseInt(i.value,10)||0));});}
+/* "20.25, 85.79", a Google Maps link (@lat,lng / q=lat,lng / !3dlat!4dlng) -> [lat,lng] */
+function parseGeo(t){t=String(t||'').trim();if(!t)return null;var m=t.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/)||t.match(/@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/)||t.match(/[?&](?:q|ll|query|destination)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/)||t.match(/^(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)$/);
+  if(!m)return null;var a=+m[1],b=+m[2];if(!isFinite(a)||!isFinite(b)||Math.abs(a)>90||Math.abs(b)>180)return null;return [+a.toFixed(6),+b.toFixed(6)];}
+document.addEventListener('click',function(e){if(!e.target.closest('#fGeoMe'))return;if(!navigator.geolocation){toast('Location isn’t available on this device');return;}toast('Finding your location…');
+  navigator.geolocation.getCurrentPosition(function(p){var g=[+p.coords.latitude.toFixed(6),+p.coords.longitude.toFixed(6)];$('fGeo').value=g.join(', ');$('fGeoMsg').innerHTML='📍 Pinned where you are (±'+Math.round(p.coords.accuracy)+' m). <a href="https://www.google.com/maps?q='+g.join(',')+'" target="_blank" rel="noopener">Check on Google Maps ↗</a>';},function(){toast('Couldn’t get your location. Paste a Google Maps link instead.');},{enableHighAccuracy:true,timeout:15000});});
+document.addEventListener('input',function(e){if(e.target.id!=='fGeo')return;var g=parseGeo(e.target.value),m=$('fGeoMsg');if(!m)return;m.innerHTML=!e.target.value.trim()?'No pin: the store won’t show on the map.':g?'✅ Pin found: '+g.join(', ')+' · <a href="https://www.google.com/maps?q='+g.join(',')+'" target="_blank" rel="noopener">check ↗</a>':'⚠️ Couldn’t find a location in that. Short links (maps.app.goo.gl) need opening first: open it, then copy the address-bar link.';});
 function saveStore(){collectStore();var row=S.editing,d=row.data,err='';
   if(d.name.length<2)err='Give the store a name.';else if(d.phone&&d.phone.length!==10)err='Phone must be 10 digits.';else if(d.whatsapp&&d.whatsapp.length!==10)err='WhatsApp must be 10 digits.';else if(!d.phone&&!d.whatsapp)err='Add a phone or WhatsApp number so students can contact the store.';
   d.menu=d.menu.map(function(c){return {cat:c.cat,items:(c.items||[]).filter(function(it){return it.n&&it.n.replace(/[^A-Za-z]/g,'').length>=2;}).map(function(it){var o={n:it.n,p:it.p||0};if(it.v===true||it.v===false)o.v=it.v;if(it.hot)o.hot=true;return o;})};}).filter(function(c){return c.items.length;});

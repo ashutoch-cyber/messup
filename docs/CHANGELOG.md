@@ -156,3 +156,12 @@ GO LIVE (your project: ztufkilnbzumefngtgxp, already connected in stores-data.js
    fix their details, switch them Live. Add other admins in Settings.
 Note: Supabase's built-in email sender only sends a few emails per hour. Before launch, add your own SMTP
 (Authentication → Emails → SMTP settings, e.g. Resend/Brevo free tier) or sign-ups will get stuck.
+
+## New features (v12)
+- Dish of the week: 👍/👎 for mess dishes once a meal has started (today or yesterday), weekly leaderboard on Today, results sheet with share; admin dashboard "Mess feedback" (this week / last week).
+- MessUp Wrapped: semester recap stories (7 slides) from data kept on the phone (days opened, meals checked during meal times, dish votes, attendance, store visits), persona, 1080×1920 story image (share sheet or download). Banner appears in December, May–June and around the semester's last day.
+- Can I bunk?: date range or quick picks, tap days to keep, per-subject before → after %, verdict, recovery before semester end, holidays respected.
+- Stores: "📍 Nearest" filter, distance + walking time on cards, full-screen map (Leaflet + OpenStreetMap, loaded only when opened, SRI-pinned), set "my hostel" by tapping the map. Admin store form: map pin from a Google Maps link or the phone's location.
+- Group order: shared order by link (unguessable 10-letter code, 24-hour life, max 15 people), each person edits only their own items, host-only lock / paid / remove / cancel (secret held on the host's phone), delivery split, UPI pay links, combined WhatsApp order with per-person packing.
+- Database: supabase/features.sql (also part 4 of SETUP-ALL.sql): dish_votes, group_orders, group_order_members (no direct table access, functions only), log_view accepts the new screen names.
+

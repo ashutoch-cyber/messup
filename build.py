@@ -47,7 +47,7 @@ def policy(hashes):
         "default-src 'self'",
         "script-src 'self' " + ' '.join(hashes) + " https://cdn.jsdelivr.net 'wasm-unsafe-eval'",
         "worker-src 'self' blob: https://cdn.jsdelivr.net",
-        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
         "font-src 'self' https://fonts.gstatic.com",
         "img-src 'self' data: blob: https:",
         "connect-src " + ' '.join(connect),

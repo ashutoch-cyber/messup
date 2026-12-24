@@ -33,8 +33,10 @@ TAIL = part("FIRST ADMIN") + """-- 1. Run this line on its own. It shows a one-t
 a = open('supabase-setup.sql').read()
 b = open('supabase/admin.sql').read()
 c = open('supabase/accounts.sql').read()
+f = open('supabase/features.sql').read()
 out = HEAD + "-- PART 1: STUDENT APP (ratings & store taps)\n\n" + a \
     + part("PART 2: ADMIN PANEL") + b \
-    + part("PART 3: ACCOUNTS (admin logins, 4-admin limit, private profiles)") + c + TAIL
+    + part("PART 3: ACCOUNTS (admin logins, 4-admin limit, private profiles)") + c \
+    + part("PART 4: DISH OF THE WEEK & GROUP ORDERS") + f + TAIL
 open('supabase/SETUP-ALL.sql', 'w').write(out)
 print('wrote supabase/SETUP-ALL.sql', len(out.splitlines()), 'lines')
