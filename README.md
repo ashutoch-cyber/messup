@@ -25,7 +25,7 @@ MessUp is a fast, animated web app (installable as a PWA) that shows what's bein
 - **Streaks & badges**: a 🔥 day streak on the Today screen and 17 badges to unlock (🔥 7-day streak, 🛡️ Never below 75%, 🧑‍🍳 Food critic, 🦉 Night owl, 🔎 Good samaritan…), with a pop-up when a new one is earned.
 - **Lost & found**: post "Lost: black water bottle near Block C" with a photo; anyone can browse, WhatsApp or call the poster, and posts disappear by themselves after 7 days. Posting needs an account; 3 reports hide a post.
 - **Home-screen shortcuts**: long-press the MessUp icon for Menu, Classes, Map and Lost & found; on Android/desktop the icon shows a number when classes still need marking.
-- **Polish**: 4 themes, pull-to-refresh, live weather (rain animation when it's raining in Bhubaneswar), festival touches (Diwali, Christmas), optional tick sounds, works offline.
+- **Polish**: 8 themes (Midnight Masala, Chai Latte, Pop Thali, Old Canteen, Mango Lassi, Pista Kulfi, Monsoon, Night Maggi), pull-to-refresh, live weather (rain animation when it's raining in Bhubaneswar), festival touches (Diwali, Christmas), optional tick sounds, works offline.
 
 ### For admins (`admin.html`)
 - **Mess menu from a photo**: upload a photo, screenshot or PDF of the menu; the 7-day × 4-meal table fills itself in. Review the highlighted changes, then publish to every student.
