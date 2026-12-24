@@ -165,3 +165,9 @@ Note: Supabase's built-in email sender only sends a few emails per hour. Before 
 - Group order: shared order by link (unguessable 10-letter code, 24-hour life, max 15 people), each person edits only their own items, host-only lock / paid / remove / cancel (secret held on the host's phone), delivery split, UPI pay links, combined WhatsApp order with per-person packing.
 - Database: supabase/features.sql (also part 4 of SETUP-ALL.sql): dish_votes, group_orders, group_order_members (no direct table access, functions only), log_view accepts the new screen names.
 
+## New features (v13)
+- Streaks & badges: day streak row on Today (tap for all badges), 17 badges from data already on the phone (streaks, meals checked, dish ratings, favourites, attendance marked, never below the target, 90%+, stores explored, late-night use, group orders, Lost & found help, Wrapped). New-badge pop-up (only the highest of a tier when several unlock together); badges row in the profile sheet and on the last Wrapped slide.
+- Lost & found: board with All / Lost / Found tabs and search, photo (shrunk on the phone to ≤200 KB, thumbnail ≤30 KB), WhatsApp / Call buttons for Indian phone numbers, owner can mark "I got it back" (post then leaves within 2 days), reopen or delete; anyone can report once (3 reports hide it); posts expire after 7 days. Posting needs a signed-in account with a confirmed email; limits of 3 posts a day and 8 open posts. Card on the Today screen. Admin moderation table under Announcements.
+- Home-screen shortcuts (web, no install): manifest shortcuts Menu / Classes / Map / Lost & found (long-press the icon), links ?go=today|classes|stores|map|lf|badges, and an app-icon number for classes still to mark (Badging API, where supported).
+- Database: supabase/lostfound.sql (also part 5 of SETUP-ALL.sql): lost_found, lost_found_reports (functions only, no direct table access), log_view accepts badges, lostfound, lf_post, shortcut.
+

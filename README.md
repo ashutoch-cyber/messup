@@ -22,6 +22,9 @@ MessUp is a fast, animated web app (installable as a PWA) that shows what's bein
 - **Can I bunk?**: pick the days you want off and see every subject's attendance afterwards, with 75% warnings and whether you can still recover before the semester ends.
 - **Stores map & nearest**: a map of campus stores (open now / late night), distance and walking time from your location or hostel, directions and one-tap WhatsApp.
 - **Group order**: start a shared order for a store, send friends a link, everyone adds their own items, the delivery charge is split, friends pay you by UPI, and one combined order goes to the store on WhatsApp.
+- **Streaks & badges**: a 🔥 day streak on the Today screen and 17 badges to unlock (🔥 7-day streak, 🛡️ Never below 75%, 🧑‍🍳 Food critic, 🦉 Night owl, 🔎 Good samaritan…), with a pop-up when a new one is earned.
+- **Lost & found**: post "Lost: black water bottle near Block C" with a photo; anyone can browse, WhatsApp or call the poster, and posts disappear by themselves after 7 days. Posting needs an account; 3 reports hide a post.
+- **Home-screen shortcuts**: long-press the MessUp icon for Menu, Classes, Map and Lost & found; on Android/desktop the icon shows a number when classes still need marking.
 - **Polish**: 4 themes, pull-to-refresh, live weather (rain animation when it's raining in Bhubaneswar), festival touches (Diwali, Christmas), optional tick sounds, works offline.
 
 ### For admins (`admin.html`)
@@ -31,6 +34,7 @@ MessUp is a fast, animated web app (installable as a PWA) that shows what's bein
 - **Store map pins**: paste a Google Maps link or tap "I'm at the store" so students see distance and the store on the map.
 - **Dashboard**: students today, app opens, weekly/monthly active users, sign-ups, busiest hours, hostel and device split, top searches, per-store visits / calls / WhatsApp orders / ratings, change log, CSV export.
 - **Announcements**: a banner in every student's app, for everyone or one hostel, until a date.
+- **Lost & found moderation** (under Announcements): every post with who posted it and how many reports, hide / show / delete.
 - **Settings**: meal timings, girls' week rotation, your password, and admins: up to **4**, each with a username (or email) and password.
 - **4 themes** and layouts for phones, iPads and desktops.
 

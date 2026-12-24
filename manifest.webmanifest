@@ -1,38 +1,92 @@
 {
-  "name": "MessUp · ITER Mess Menu",
-  "short_name": "MessUp",
-  "description": "Today's ITER mess menu, campus stores and your attendance.",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#fff6d6",
-  "theme_color": "#fff6d6",
-  "icons": [
+ "name": "MessUp · ITER Mess Menu",
+ "short_name": "MessUp",
+ "description": "Today's ITER mess menu, campus stores and your attendance.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#fff6d6",
+ "theme_color": "#fff6d6",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ],
+ "id": "./",
+ "shortcuts": [
+  {
+   "name": "Next meal",
+   "short_name": "Menu",
+   "description": "What’s on the mess menu now",
+   "url": "./?go=today",
+   "icons": [
     {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-maskable-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    },
-    {
-      "src": "icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
+     "src": "sc-menu.png",
+     "sizes": "96x96",
+     "type": "image/png"
     }
-  ],
-  "id": "./"
+   ]
+  },
+  {
+   "name": "Classes",
+   "short_name": "Classes",
+   "description": "Mark attendance and check what you can skip",
+   "url": "./?go=classes",
+   "icons": [
+    {
+     "src": "sc-classes.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Stores map",
+   "short_name": "Map",
+   "description": "Open stores near you",
+   "url": "./?go=map",
+   "icons": [
+    {
+     "src": "sc-map.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  },
+  {
+   "name": "Lost & found",
+   "short_name": "Lost&found",
+   "description": "Lost something? Found something?",
+   "url": "./?go=lf",
+   "icons": [
+    {
+     "src": "sc-lf.png",
+     "sizes": "96x96",
+     "type": "image/png"
+    }
+   ]
+  }
+ ]
 }

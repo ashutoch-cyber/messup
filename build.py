@@ -76,7 +76,7 @@ build_id = hashlib.sha256((t + ta).encode('utf-8')).hexdigest()[:10]
 open(os.path.join(outdir, 'sw.js'), 'w', encoding='utf-8').write(read('sw.js').replace('__BUILD__', build_id))
 # static files the site needs next to the pages
 import shutil
-for f in ('manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'):
+for f in ('manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'sc-menu.png', 'sc-classes.png', 'sc-map.png', 'sc-lf.png'):
     if os.path.exists(f) and os.path.abspath(f) != os.path.abspath(os.path.join(outdir, f)):
         shutil.copyfile(f, os.path.join(outdir, f))
 # same policy (plus anti-framing, which a <meta> tag can't do) for hosts that support a _headers file

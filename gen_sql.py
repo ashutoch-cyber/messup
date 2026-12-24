@@ -34,9 +34,11 @@ a = open('supabase-setup.sql').read()
 b = open('supabase/admin.sql').read()
 c = open('supabase/accounts.sql').read()
 f = open('supabase/features.sql').read()
+lf = open('supabase/lostfound.sql').read()
 out = HEAD + "-- PART 1: STUDENT APP (ratings & store taps)\n\n" + a \
     + part("PART 2: ADMIN PANEL") + b \
     + part("PART 3: ACCOUNTS (admin logins, 4-admin limit, private profiles)") + c \
-    + part("PART 4: DISH OF THE WEEK & GROUP ORDERS") + f + TAIL
+    + part("PART 4: DISH OF THE WEEK & GROUP ORDERS") + f \
+    + part("PART 5: LOST & FOUND") + lf + TAIL
 open('supabase/SETUP-ALL.sql', 'w').write(out)
 print('wrote supabase/SETUP-ALL.sql', len(out.splitlines()), 'lines')
